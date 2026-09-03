@@ -11,6 +11,7 @@ export interface TearSheetEntry {
   after: string;
   stat: { value: number; suffix?: string; label: string };
   photo: string;
+  isStockPhoto: boolean;
 }
 
 // Torn tear-sheet/contact-sheet crop — the site's signature interaction
@@ -73,7 +74,11 @@ export default function TearSheetCard({
       >
         <Image
           src={entry.photo}
-          alt="Client story — stock placeholder pending real, consented client photography"
+          alt={
+            entry.isStockPhoto
+              ? "Client story — stock placeholder pending real, consented client photography"
+              : `${entry.clientInitial} — client story`
+          }
           fill
           sizes="(min-width: 640px) 40vw, 100vw"
           className="object-cover contrast-125"

@@ -67,7 +67,22 @@ end with one locked stack, never a list of options):
 - DNS/domain: `[e.g. Cloudflare, pointed at hosting provider]`
 - Bot/spam protection: `[e.g. Cloudflare Turnstile on every form that writes to a DB or sends email]`
 - `[If the core service is delivered remotely: video-call tooling, e.g. Zoom/Meet, and how the link
-  reaches the user]`
+  reaches the user]`. Two proven integration shapes, pick per provider: **Zoom** via Server-to-Server
+  OAuth (an account-level app credential, no per-user consent flow, good when the business owns one
+  Zoom account for all calls) vs. **Google Meet** via one-time user OAuth consent (the business owner
+  authorizes once, tokens refresh silently after — good when the meeting should live on the owner's own
+  calendar). Both should degrade gracefully (no crash, a clear fallback message) if unconfigured, so the
+  booking flow itself isn't blocked on video-provider setup during early development.
+- `[If the core conversion action is a booking/scheduling flow]`: decide **build vs. buy** explicitly
+  before Phase 1. A locked third-party scheduler (Calendly, Fresha) is the default — less code, they own
+  timezone/reschedule/cancellation edge cases. Build a self-hosted calendar only when a real requirement
+  the third party can't meet forces it (e.g. availability must be checked before payment in the same
+  flow, or booking data must join against another table no export/webhook exposes cleanly). If
+  self-built: store recurring availability separately from concrete bookings, convert to UTC at read
+  time (never store the business owner's local time as if it were UTC), and enforce the double-booking
+  guard at the database layer (a partial unique index on the scheduled-start column, active only while a
+  booking is in a live state) — app-level-only race checking is not sufficient under concurrent
+  requests.
 - Analytics: `[e.g. Vercel Web Analytics, Plausible — pick a privacy-friendly option if a consent
   banner isn't otherwise required]`. List the actual conversion events to track — e.g. core-action
   started, core-action completed, form submitted, checkout started, checkout completed. "Converts
@@ -85,6 +100,21 @@ signed consent/disclosure documents identified in scaffolding question 10 above.
 
 Development may proceed against clearly-labeled placeholder content (e.g. `[PLACEHOLDER — pending]`
 alt text, obviously-fake stat values) but nothing placeholder may reach production.
+
+**Fabrication risk is not one bucket — tier it, don't apply one blanket rule:**
+1. **Marketing-copy embellishment** (tone, adjectives, framing of real facts the business confirmed) —
+   normal copywriting, not fabrication.
+2. **Specific quantified claims** (a stat, a client count, a percentage result, a "X years
+   experience") — never invent these even as a "placeholder" that reads as real; either get the real
+   number or use visibly-fake placeholder styling until it's supplied.
+3. **Professional credentials, certifications, testimonials attributed to a real or implied real
+   person** — hard stop, no exceptions, no "just for now" version. This is the one category with real
+   legal/professional exposure (truth-in-advertising, professional-licensing bodies, defamation-adjacent
+   risk if a fabricated quote is later found), not just a content-quality issue.
+Before writing any homepage copy, sort each claim into one of these three tiers rather than asking
+once "is this okay to write" — an AI coding tool defaulting to the strictest tier for everything
+produces flat, hedge-everything copy; defaulting to the loosest tier for everything is how tier-3 claims
+slip through unnoticed.
 
 ---
 
@@ -248,6 +278,10 @@ finance, or legal). Lock one; don't leave it ambiguous.
 - Domain: `[what is this business, concretely]`
 - Audience: `[who uses this, and what visual language do they already trust or distrust]`
 - Tone: `[derive from domain+audience — don't pick arbitrarily]`
+- Competitor check: look at 2-3 real competitor sites in this exact niche before finalizing direction —
+  it surfaces both the generic default to deliberately break from (Step 2 below) and genuinely
+  load-bearing conventions the audience already expects (e.g. certifications displayed prominently in
+  fitness/coaching niches) that would otherwise get cut as "just decoration."
 - Visual appropriateness check: does each visual choice survive "does this serve the context?"
 
 ### Step 2 — Break the probability bias
@@ -335,7 +369,16 @@ covers:
 - **Data that spans multiple systems** — e.g. a booking plus its intake-form responses plus that
   customer's history, when the booking platform and the form live in different places.
 - **Content management** nothing else provides — portfolio/testimonial curation, blog/article CRUD,
-  service-menu edits.
+  service-menu edits. If the business owner will realistically want to change homepage copy/photos/
+  pricing without a code deploy, an admin-editable content layer is worth the build cost: one table
+  keyed by section (a JSON blob per section, not one column per field — sections have genuinely
+  different shapes and a flexible column avoids a migration every time a section's fields change), a
+  server-side read helper that falls back to the in-code default when no row exists yet (so nothing
+  breaks before the owner has edited anything, and rollout needs no data backfill), and one generic
+  schema-driven editor form (a small set of field types — text/textarea/number/list/image — covers
+  nearly every real section) rather than a bespoke editor per section. Keep this scoped to *content*,
+  not app logic — an interactive feature's framing copy (headline/subhead) can be admin-editable while
+  its actual mechanism (calculator math, booking logic) stays in code.
 - **Website-specific funnel analytics** — visitor → core-action-started → core-action-completed. No
   third-party booking/payment tool can see this, because the visitor hasn't reached their system yet;
   this is exactly what the conversion events from the Locked Tech Decisions' Analytics entry are for.
@@ -404,6 +447,31 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
     across multiple prior passes until the math was actually run instead of assumed — and a "this color
     is already validated" claim in another sibling project's own docs turned out to have never been
     checked at all. Do this for every locked color decision, not just the ones that look risky.
+13. **In a React Server Components framework, never import a named export from a `"use client"` file
+    into a server-only module.** It can silently resolve to `undefined` at runtime instead of erroring
+    at build time (confirmed in Next.js App Router/Turbopack) — e.g. a server-only admin seed script
+    importing a component file's exported default-content constant. If a value needs to be shared by
+    both a client component and a server-only consumer, put the shared type/constant in its own plain
+    module with no `"use client"` directive, and have both sides import from there. The same boundary
+    bug has a second form: a client component importing a *type* from a module that also does
+    server-only work (e.g. opens a DB connection) can pull that Node-only code into the client bundle
+    and break the build — split the client-safe type/default into its own module too, separate from the
+    server-only logic that uses it.
+14. **A pre-launch deployment checklist catches the same handful of gotchas every time**, so make it
+    literal, not a vague "review env vars" reminder: (a) any `DATABASE_URL`/connection string still
+    pointing at local dev infra, (b) any secret whose value is a literal placeholder like
+    `dev-only-*-change-in-production`, (c) any `NEXT_PUBLIC_SITE_URL`-equivalent still set to
+    `localhost`, (d) any webhook signing secret (Stripe, etc.) still registered against a dev/local
+    endpoint instead of the real deployed URL — a webhook endpoint must be (re-)registered against the
+    actual production URL, producing a new signing secret, after the domain is live. Verify each one
+    with a real check (a live request, a signed test payload), not by reading the value and assuming
+    it's correct.
+15. **A third-party bot-protection widget's test/dev site key can behave differently from its production
+    key in ways that look like a bug but aren't.** Cloudflare Turnstile's documented "always pass" test
+    key renders with no visible iframe/checkbox at all — it auto-populates a dummy token invisibly by
+    design. Before treating a missing widget UI as a real defect, check the actual verification value
+    (e.g. `window.turnstile` and the hidden response input) rather than only checking for the visual
+    element a real key would produce.
 
 ---
 

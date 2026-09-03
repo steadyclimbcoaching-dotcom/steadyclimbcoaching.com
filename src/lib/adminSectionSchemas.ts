@@ -1,3 +1,4 @@
+import { z } from "zod";
 import {
   DEFAULT_HERO_CONTENT,
   DEFAULT_PAIN_POINT_CONTENT,
@@ -18,7 +19,7 @@ export type FieldSchema =
   | { key: string; type: "text"; label: string }
   | { key: string; type: "textarea"; label: string }
   | { key: string; type: "number"; label: string }
-  | { key: string; type: "string-list"; label: string }
+  | { key: string; type: "string-list"; label: string; exactLength?: number }
   | { key: string; type: "object-list"; label: string; itemFields: FieldSchema[] }
   | { key: string; type: "image"; label: string; recommendedSize: string };
 
@@ -32,7 +33,12 @@ export const SECTION_SCHEMAS: Record<string, FieldSchema[]> = {
     },
     { key: "headline", type: "text", label: "Headline" },
     { key: "ctaLabel", type: "text", label: "CTA button label" },
-    { key: "planSteps", type: "string-list", label: "Simple Plan steps (exactly 3)" },
+    {
+      key: "planSteps",
+      type: "string-list",
+      label: "Simple Plan steps (exactly 3)",
+      exactLength: 3,
+    },
   ],
   pain_point: [
     { key: "frustrations", type: "string-list", label: "Frustration bullets" },
@@ -96,7 +102,12 @@ export const SECTION_SCHEMAS: Record<string, FieldSchema[]> = {
     { key: "certificationsHeadline", type: "text", label: "Certifications label" },
     { key: "certificationsText", type: "textarea", label: "Certifications" },
     { key: "philosophyHeadline", type: "text", label: "Philosophy heading" },
-    { key: "philosophyParagraphs", type: "string-list", label: "Philosophy paragraphs (exactly 2)" },
+    {
+      key: "philosophyParagraphs",
+      type: "string-list",
+      label: "Philosophy paragraphs (exactly 2)",
+      exactLength: 2,
+    },
   ],
   booking: [
     { key: "headline", type: "text", label: "Headline" },
@@ -140,3 +151,34 @@ export const SECTION_LABELS: Record<string, string> = {
   pricing: "Pricing",
   pricing_config: "Pricing & Session Config",
 };
+
+function zodForField(field: FieldSchema): z.ZodTypeAny {
+  switch (field.type) {
+    case "text":
+    case "textarea":
+      return z.string();
+    case "number":
+      return z.number();
+    case "image":
+      return z.string().optional();
+    case "string-list": {
+      const base = z.array(z.string());
+      return field.exactLength !== undefined ? base.length(field.exactLength) : base;
+    }
+    case "object-list":
+      return z.array(
+        z.object(Object.fromEntries(field.itemFields.map((f) => [f.key, zodForField(f)]))),
+      );
+  }
+}
+
+// Real per-field validation for a section's content, generated from the same
+// SECTION_SCHEMAS the admin UI renders from — so a malformed save (wrong
+// type, or the wrong count for a field like Hero's "exactly 3" plan steps)
+// is rejected server-side instead of reaching the DB and breaking the public
+// page render, which had no guard against that before this existed.
+export function zodSchemaForSection(key: string): z.ZodTypeAny | null {
+  const schema = SECTION_SCHEMAS[key];
+  if (!schema) return null;
+  return z.object(Object.fromEntries(schema.map((f) => [f.key, zodForField(f)])));
+}

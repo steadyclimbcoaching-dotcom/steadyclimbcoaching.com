@@ -98,7 +98,11 @@ export default function Hero({
           >
             <Image
               src={content.photoUrl || STOCK_PHOTOS.hero}
-              alt="Richard Parkes — stock placeholder pending real photography"
+              alt={
+                content.photoUrl
+                  ? "Richard Parkes"
+                  : "Richard Parkes — stock placeholder pending real photography"
+              }
               fill
               sizes="(min-width: 1024px) 33vw, 100vw"
               className="object-cover grayscale-[15%] contrast-125"

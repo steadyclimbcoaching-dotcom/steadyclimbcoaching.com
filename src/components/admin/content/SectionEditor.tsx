@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
-import type { FieldSchema } from "@/lib/adminSectionSchemas";
+import { useEffect, useState } from "react";
+import { DEFAULT_CONTENT_BY_KEY, type FieldSchema } from "@/lib/adminSectionSchemas";
 
 type ObjectRecord = Record<string, unknown>;
 
@@ -19,12 +19,33 @@ export default function SectionEditor({
   initialContent: ObjectRecord;
 }) {
   const [values, setValues] = useState<ObjectRecord>(initialContent);
+  const [savedSnapshot, setSavedSnapshot] = useState<ObjectRecord>(initialContent);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isDirty = JSON.stringify(values) !== JSON.stringify(savedSnapshot);
+
+  // Unsaved-changes guard — a content edit is easy to lose by accidentally
+  // navigating away mid-form, with no undo once that happens.
+  useEffect(() => {
+    if (!isDirty) return;
+    const handler = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [isDirty]);
+
   function setField(key: string, value: unknown) {
     setValues((prev) => ({ ...prev, [key]: value }));
+    setSaved(false);
+  }
+
+  function resetToDefault() {
+    const fallback = DEFAULT_CONTENT_BY_KEY[sectionKey];
+    if (!fallback) return;
+    setValues(structuredClone(fallback) as ObjectRecord);
     setSaved(false);
   }
 
@@ -43,6 +64,7 @@ export default function SectionEditor({
         setError(data?.error ?? "Failed to save");
         return;
       }
+      setSavedSnapshot(values);
       setSaved(true);
     } catch {
       setError("Failed to save");
@@ -65,13 +87,24 @@ export default function SectionEditor({
       {error && <p className="font-body text-sm text-red-400">{error}</p>}
       {saved && <p className="font-body text-sm text-accent">Saved.</p>}
 
-      <button
-        type="submit"
-        disabled={saving}
-        className="inline-flex items-center justify-center rounded-sm bg-accent px-8 py-4 font-display text-base font-bold text-accent-text disabled:opacity-60"
-      >
-        {saving ? "Saving…" : "Save"}
-      </button>
+      <div className="flex items-center gap-4">
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex items-center justify-center rounded-sm bg-accent px-8 py-4 font-display text-base font-bold text-accent-text disabled:opacity-60"
+        >
+          {saving ? "Saving…" : "Save"}
+        </button>
+        {Boolean(DEFAULT_CONTENT_BY_KEY[sectionKey]) && (
+          <button
+            type="button"
+            onClick={resetToDefault}
+            className="font-body text-sm text-text-muted underline underline-offset-4"
+          >
+            Reset to default
+          </button>
+        )}
+      </div>
     </form>
   );
 }
@@ -128,6 +161,10 @@ function FieldEditor({
 
   if (field.type === "string-list") {
     const items: string[] = Array.isArray(value) ? (value as string[]) : [];
+    // exactLength fields (e.g. Hero's 3 plan steps) enforce a fixed count —
+    // no add/remove, only editing each item's text — matching the same
+    // constraint the server now rejects a save for (adminSectionSchemas.ts).
+    const isFixedLength = field.exactLength !== undefined;
     return (
       <div>
         <p className="font-body text-sm text-text-secondary">{field.label}</p>
@@ -144,23 +181,27 @@ function FieldEditor({
                   onChange(next);
                 }}
               />
-              <button
-                type="button"
-                onClick={() => onChange(items.filter((_, idx) => idx !== i))}
-                className="font-body text-sm text-red-400"
-              >
-                Remove
-              </button>
+              {!isFixedLength && (
+                <button
+                  type="button"
+                  onClick={() => onChange(items.filter((_, idx) => idx !== i))}
+                  className="font-body text-sm text-red-400"
+                >
+                  Remove
+                </button>
+              )}
             </div>
           ))}
         </div>
-        <button
-          type="button"
-          onClick={() => onChange([...items, ""])}
-          className="mt-2 font-body text-sm text-accent underline underline-offset-4"
-        >
-          + Add
-        </button>
+        {!isFixedLength && (
+          <button
+            type="button"
+            onClick={() => onChange([...items, ""])}
+            className="mt-2 font-body text-sm text-accent underline underline-offset-4"
+          >
+            + Add
+          </button>
+        )}
       </div>
     );
   }

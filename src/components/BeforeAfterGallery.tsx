@@ -33,6 +33,7 @@ export default function BeforeAfterGallery({
                 stat: { value: entry.statValue, suffix: entry.statSuffix, label: entry.statLabel },
                 photo:
                   entry.photoUrl || STOCK_PHOTOS.clientStories[i % STOCK_PHOTOS.clientStories.length],
+                isStockPhoto: !entry.photoUrl,
               }}
               reverse={i % 2 === 1}
             />

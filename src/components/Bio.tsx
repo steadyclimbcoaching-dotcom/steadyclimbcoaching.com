@@ -15,7 +15,11 @@ export default function Bio({
           <div className="relative aspect-[4/5] w-full overflow-hidden bg-base">
             <Image
               src={content.photoUrl || STOCK_PHOTOS.bio}
-              alt="Richard Parkes — stock placeholder pending real photography"
+              alt={
+                content.photoUrl
+                  ? "Richard Parkes"
+                  : "Richard Parkes — stock placeholder pending real photography"
+              }
               fill
               sizes="(min-width: 1024px) 40vw, 100vw"
               className="object-cover grayscale-[15%] contrast-125"

@@ -417,6 +417,15 @@ management and video-integration status, not just read-only viewers:
 Gate this behind its own admin auth, separate from the Phase 3 client-portal login — the trainer and a
 client are different kinds of users and should never share a login surface.
 
+**Content management (added after Phase 1)**: `/admin/content` — a generic, schema-driven editor
+(`site_sections` table, `lib/adminSectionSchemas.ts`, `components/admin/content/SectionEditor.tsx`) for
+homepage copy, photos, section visibility/order, and pricing/session config, so the trainer can edit the
+site without a code deploy. Hardened 2026-09-03: saves are now validated server-side against a real
+per-section zod schema (generated from the same field schema the editor UI renders from) instead of
+accepting any JSON object, including the documented "exactly N items" constraints (Hero's 3 plan steps,
+Bio's 2 philosophy paragraphs) as real enforced limits, not just label text; the editor also gained a
+"Reset to default" action and an unsaved-changes navigation guard.
+
 ---
 
 ## Reliability Patterns (hard-won — verified against real incidents in sibling projects)
@@ -492,3 +501,88 @@ support. (Google Calendar sync and in-person session delivery were both original
 now in scope — Google Meet integration requires Calendar sync to create the meeting, and in-person is
 offered as a booking fallback while Zoom/Google Meet credentials aren't configured yet; see Locked Tech
 Decisions.)
+
+---
+
+## Open Items (gap analysis, 2026-09-03 — must close before real launch)
+
+Verified against actual code, `.env.local`, and `vercel env ls production` — not just re-reading this
+spec. Grouped by severity; re-run this check before flipping the domain live.
+
+### Blocking — content (marked `PLACEHOLDER` in code)
+- [ ] Privacy Policy (`src/app/privacy-policy/page.tsx`) — placeholder text, needs real legal review.
+- [ ] Terms of Service (`src/app/terms-of-service/page.tsx`) — placeholder text, needs real legal review.
+- [ ] Liability waiver (`src/app/questionnaire/page.tsx:135`) — placeholder, needs insurer/counsel
+      sign-off.
+- [ ] Session pricing (`src/lib/pricingConfigShared.ts`) — `$150` is marked `PLACEHOLDER`, not a
+      confirmed real price.
+- [ ] Social media links (`src/components/Footer.tsx`) — Instagram/Facebook/TikTok/YouTube all still
+      `href: "#"`; real handles not supplied yet.
+- [ ] Testimonial quotes (`src/lib/sectionDefaults.ts`) — realistic names chosen (Ari Feldman, Nina
+      Kowalski, Jake Sullivan), but the quotes themselves are still written copy, not real client
+      testimonials.
+- [ ] Hero/Bio/Gallery photos (`src/lib/stockPhotos.ts`) — still stock images unless overridden via
+      admin upload; no confirmation real photography has been uploaded in production yet.
+
+### Blocking — infrastructure (confirmed absent from both local `.env.local` and production)
+- [ ] `RESEND_API_KEY`/`RESEND_FROM_EMAIL` and `SENDGRID_API_KEY`/`SENDGRID_FROM_EMAIL` — entirely
+      missing in both environments. Booking confirmations and questionnaire notifications will fail
+      outright until real keys are added (the fallback code itself is correct — see `lib/email.ts` —
+      this is purely a missing-credentials gap).
+- [ ] `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET` and `ZOOM_ACCOUNT_ID`/`ZOOM_CLIENT_ID`/
+      `ZOOM_CLIENT_SECRET` — empty in both environments. Video-call creation degrades to the
+      in-person/manual-link fallback by design, but no real Zoom/Meet link will generate until these
+      are configured.
+- [ ] Stripe keys are still test-mode only (`sk_test_…`/`pk_test_…`) — swap to live-mode keys before
+      accepting real payments.
+- [ ] `richardparkes.com` not yet purchased; production is still on the `*.vercel.app` subdomain. DNS
+      pointing step from Locked Tech Decisions not started.
+- [ ] **Cloudflare Turnstile has no real bot protection in production.** Confirmed via
+      `vercel env pull --environment=production`: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is still Cloudflare's
+      documented "always pass" test key (`1x00000000000000000000AA`), same as local dev — never swapped
+      for a real widget. `TURNSTILE_SECRET_KEY` is masked but almost certainly the matching test secret,
+      since no real Turnstile widget was ever provisioned in the Cloudflare dashboard this session. Every
+      Turnstile-gated form (questionnaire, booking, call-request) is currently open to bots/spam despite
+      the integration code itself being correct. Fix: create a real widget in the Cloudflare dashboard
+      scoped to the live domain, then `vercel env add NEXT_PUBLIC_TURNSTILE_SITE_KEY production --type
+      config` and `vercel env add TURNSTILE_SECRET_KEY production` with the real values, then redeploy.
+
+### Spec-vs-code gaps — required by this doc's Cross-Cutting Requirements, not yet built
+- [x] **No tests exist at all** — closed 2026-09-03. Vitest unit tests (`src/lib/*.test.ts`: timezone
+      DST correctness, bot filter, pricing defaults, the new per-section zod validator) + integration
+      tests against a dedicated `richardparkes_test` Postgres database (`src/lib/availability.test.ts`,
+      `src/app/api/booking/route.test.ts` — proves the DB-level partial unique index, not just the
+      app-level pre-check, is what actually stops a double-booking — and
+      `src/app/api/webhooks/stripe/route.test.ts`, covering a real signed webhook event, the two-layer
+      idempotency replay, and a simulated video-meeting-creation failure) + one Playwright e2e test
+      (`e2e/discovery-call-booking.spec.ts`) covering the free discovery-call flow through a real
+      browser against a real production build, including the real Resend→SendGrid email fallback (via a
+      local fake SendGrid stand-in, `e2e/fakeSendgrid.ts`). Run via `npm run test` / `npm run test:e2e`.
+      The paid training-session flow's webhook path is covered by the integration test above rather
+      than driving Stripe's own hosted checkout page in Playwright (deliberate scope call, confirmed
+      with the user — keeps the e2e suite fast and non-flaky).
+- [ ] **No structured data** — Person + Service JSON-LD schema required by Cross-Cutting Requirements;
+      no `application/ld+json` found anywhere in `src`. (Sitemap, `robots.ts`, and OpenGraph metadata
+      are present — this is a partial SEO gap, not total.)
+- [ ] **Email double-failure has no trainer-visible alert** — if both Resend and SendGrid fail, it's
+      currently only a `console.error`, nothing reaches Richard. Reliability Pattern #2 (prompt-template.md)
+      calls for more than logging here.
+
+### Verify, not confirmed broken
+- [ ] `TRAINER_NOTIFICATION_EMAIL` in production is a masked secret — confirm in the Vercel dashboard
+      that it's a real address, not the local `.env.local`'s literal `trainer@example.com` placeholder.
+- [ ] Re-run the computed-contrast check (Reliability Pattern #12) against any text/background color
+      introduced via the admin CMS since the original WCAG pass, not just the originally locked palette.
+
+---
+
+## Lessons learned (fed back into `prompt-template.md`)
+
+Concrete, reusable patterns from this specific build were generalized into the shared template rather
+than kept here — see `prompt-template.md`'s Locked Tech Decisions (Zoom S2S OAuth vs. Google Meet
+consent-OAuth; self-hosted-calendar build-vs-buy), Content Dependencies (tiered fabrication-risk
+framework), Visual Design Direction (competitor check), Admin Dashboard (admin-editable CMS content
+layer), and Reliability Patterns #13-15 (the `"use client"`-into-server-file bundler gotcha; a literal
+pre-launch deployment checklist; Cloudflare Turnstile's test-key invisible-widget behavior). Consult
+those sections directly rather than duplicating them here — this file stays the record of what actually
+happened on *this* project.

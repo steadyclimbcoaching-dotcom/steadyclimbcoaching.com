@@ -40,7 +40,10 @@ async function sendViaSendGrid(input: SendEmailInput): Promise<void> {
 
   const fromAddress = process.env.SENDGRID_FROM_EMAIL ?? "noreply@example.com";
 
-  const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
+  // Configurable so e2e tests can point this at a local fake SendGrid
+  // server instead of the real API — never set in production.
+  const endpoint = process.env.SENDGRID_API_URL ?? "https://api.sendgrid.com/v3/mail/send";
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,

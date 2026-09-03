@@ -4,6 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { siteSections } from "@/lib/db/schema";
 import { isAuthorizedAdminRequest } from "@/lib/adminAuth";
+import { zodSchemaForSection } from "@/lib/adminSectionSchemas";
 
 const bodySchema = z.object({
   content: z.record(z.string(), z.unknown()).optional(),
@@ -12,10 +13,12 @@ const bodySchema = z.object({
 });
 
 // Upserts a section's content/visibility/order (site_sections). Admin-only
-// content editing is exactly what this exists for — the generic content
-// shape (jsonb) is validated loosely here (any object) since the actual
-// per-field shape is enforced by the admin UI's schema
-// (lib/adminSectionSchemas.ts), not re-derived server-side per key.
+// content editing is exactly what this exists for. `content`'s outer shape
+// is checked loosely by bodySchema above, then re-validated against the real
+// per-field schema for this specific key (lib/adminSectionSchemas.ts) below
+// — a malformed save (wrong type, or the wrong count for an "exactly N"
+// field like Hero's plan steps) is rejected here instead of reaching the DB
+// and silently breaking the public page render.
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ key: string }> },
@@ -30,6 +33,19 @@ export async function PUT(
     return NextResponse.json({ error: "invalid payload" }, { status: 400 });
   }
   const { content, visible, sortOrder } = parsed.data;
+
+  if (content !== undefined) {
+    const sectionSchema = zodSchemaForSection(key);
+    if (sectionSchema) {
+      const contentParsed = sectionSchema.safeParse(content);
+      if (!contentParsed.success) {
+        return NextResponse.json(
+          { error: "invalid content for this section", issues: contentParsed.error.issues },
+          { status: 400 },
+        );
+      }
+    }
+  }
 
   const existing = await db
     .select()
