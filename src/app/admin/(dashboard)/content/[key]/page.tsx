@@ -27,7 +27,7 @@ export default async function EditSectionPage({
         {SECTION_LABELS[key] ?? key}
       </h1>
 
-      <div className="mt-8">
+      <div className="admin-card mt-8 p-6">
         <SectionEditor sectionKey={key} schema={schema} initialContent={content as Record<string, unknown>} />
       </div>
     </div>

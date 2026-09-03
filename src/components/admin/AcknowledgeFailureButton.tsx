@@ -18,7 +18,7 @@ export default function AcknowledgeFailureButton({ id }: { id: number }) {
     <button
       onClick={acknowledge}
       disabled={busy}
-      className="font-body text-sm text-red-400 underline underline-offset-4 disabled:opacity-60"
+      className="admin-btn-danger shrink-0 px-3 py-1.5 font-body text-sm disabled:opacity-60"
     >
       {busy ? "…" : "Acknowledge"}
     </button>

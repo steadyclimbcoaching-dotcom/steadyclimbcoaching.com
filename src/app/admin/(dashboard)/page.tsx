@@ -2,7 +2,6 @@ import Link from "next/link";
 import { db } from "@/lib/db";
 import { questionnaireResponses, funnelEvents, bookings, notificationFailures } from "@/lib/db/schema";
 import { and, desc, gte, inArray, isNull, sql } from "drizzle-orm";
-import AdminLogoutButton from "@/components/AdminLogoutButton";
 import AcknowledgeFailureButton from "@/components/admin/AcknowledgeFailureButton";
 import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
@@ -95,20 +94,17 @@ export default async function AdminDashboardPage({
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-16">
-      <div className="flex items-center justify-between">
-        <h1 className="font-display text-3xl font-extrabold text-text-primary">
-          Admin
-        </h1>
-        <AdminLogoutButton />
-      </div>
+      <h1 className="font-display text-3xl font-extrabold text-text-primary">
+        Admin
+      </h1>
 
       {googleParam === "connected" && (
-        <p className="mt-4 border border-accent/40 bg-accent/10 p-3 font-body text-sm text-text-primary">
+        <p className="admin-card mt-4 border-accent/40 bg-accent/10 p-3 font-body text-sm text-text-primary">
           Google Calendar connected — Google Meet links will now be created automatically.
         </p>
       )}
       {googleParam === "error" && (
-        <p className="mt-4 border border-red-400/40 bg-red-400/10 p-3 font-body text-sm text-red-400">
+        <p className="admin-card mt-4 border-red-400/40 bg-red-400/10 p-3 font-body text-sm text-red-400">
           Google Calendar connection failed — check server logs and try again.
         </p>
       )}
@@ -118,7 +114,7 @@ export default async function AdminDashboardPage({
           who thinks they're booked but never got the email would surface,
           so it goes first, above everything else. */}
       {failedNotifications.length > 0 && (
-        <section className="mt-8 border border-red-400/40 bg-red-400/10 p-4">
+        <section className="admin-card mt-8 border-red-400/40 bg-red-400/[0.04] p-5">
           <h2 className="font-display text-lg font-bold text-red-400">
             {failedNotifications.length} notification{failedNotifications.length === 1 ? "" : "s"} failed
             to send
@@ -146,36 +142,28 @@ export default async function AdminDashboardPage({
       {/* Homepage content — text/visibility/order for every marketing
           section, plus pricing/session config (all admin-editable per the
           approved plan). */}
-      <section className="mt-12">
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-xl font-bold text-text-primary">
-            Homepage content
-          </h2>
-          <Link
-            href="/admin/content"
-            className="font-body text-sm text-accent underline underline-offset-4"
-          >
-            Manage content →
-          </Link>
-        </div>
+      <section className="admin-card mt-12 flex items-center justify-between p-5">
+        <h2 className="font-display text-xl font-bold text-text-primary">
+          Homepage content
+        </h2>
+        <Link href="/admin/content" className="admin-btn-secondary px-4 py-2 font-body text-sm">
+          Manage content →
+        </Link>
       </section>
 
       {/* Booking calendar management — availability rules + video
           integrations (self-built calendar, replaces Calendly). */}
-      <section className="mt-12">
+      <section className="admin-card mt-6 p-5">
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-bold text-text-primary">
             Booking calendar
           </h2>
-          <Link
-            href="/admin/availability"
-            className="font-body text-sm text-accent underline underline-offset-4"
-          >
+          <Link href="/admin/availability" className="admin-btn-secondary px-4 py-2 font-body text-sm">
             Manage availability →
           </Link>
         </div>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div className="border border-text-muted/20 p-4">
+          <div className="border border-text-muted/15 p-4">
             <p className="font-display text-sm font-bold text-text-primary">Zoom</p>
             <p className="mt-1 font-body text-sm text-text-muted">
               {zoomConfigured
@@ -183,7 +171,7 @@ export default async function AdminDashboardPage({
                 : "Not configured — set ZOOM_ACCOUNT_ID/ZOOM_CLIENT_ID/ZOOM_CLIENT_SECRET."}
             </p>
           </div>
-          <div className="border border-text-muted/20 p-4">
+          <div className="border border-text-muted/15 p-4">
             <p className="font-display text-sm font-bold text-text-primary">Google Meet</p>
             <p className="mt-1 font-body text-sm text-text-muted">
               {googleConnected
@@ -205,11 +193,16 @@ export default async function AdminDashboardPage({
       </section>
 
       {/* Upcoming bookings — the trainer's actual schedule. */}
-      <section className="mt-16">
+      <section className="admin-card mt-6 p-5">
         <h2 className="font-display text-xl font-bold text-text-primary">
           Upcoming bookings
         </h2>
-        <div className="mt-4 flex flex-col divide-y divide-text-muted/20">
+        {upcomingBookings.length === BOOKINGS_PAGE_SIZE && (
+          <p className="mt-1 font-body text-xs text-text-muted">
+            Showing the most recent {BOOKINGS_PAGE_SIZE} — there may be more.
+          </p>
+        )}
+        <div className="mt-3 flex flex-col divide-y divide-text-muted/10">
           {upcomingBookings.length === 0 && (
             <p className="py-6 font-body text-text-muted">No upcoming bookings.</p>
           )}
@@ -232,8 +225,8 @@ export default async function AdminDashboardPage({
                   })}
                 </p>
               </div>
-              <div className="text-right">
-                <p className="font-body text-xs uppercase text-text-muted">{b.status}</p>
+              <div className="flex flex-col items-end gap-1.5">
+                <StatusBadge status={b.status} />
                 {b.videoJoinUrl && (
                   <a
                     href={b.videoJoinUrl}
@@ -251,7 +244,7 @@ export default async function AdminDashboardPage({
       {/* Funnel KPIs — website-only visibility no third-party tool has
           (Admin Dashboard, prompt.md): visitor → booking started → booking
           completed → questionnaire submitted, last 30 days. */}
-      <section className="mt-12">
+      <section className="admin-card mt-6 p-5">
         <h2 className="font-display text-xl font-bold text-text-primary">
           Funnel — last 30 days
         </h2>
@@ -280,11 +273,16 @@ export default async function AdminDashboardPage({
 
       {/* Questionnaire responses — this is the trainer's actual prep
           material before a session; nothing else surfaces this data. */}
-      <section className="mt-16">
+      <section className="admin-card mt-6 p-5">
         <h2 className="font-display text-xl font-bold text-text-primary">
           Recent questionnaire submissions
         </h2>
-        <div className="mt-4 flex flex-col divide-y divide-text-muted/20">
+        {questionnaires.length === QUESTIONNAIRE_PAGE_SIZE && (
+          <p className="mt-1 font-body text-xs text-text-muted">
+            Showing the most recent {QUESTIONNAIRE_PAGE_SIZE} — there may be more.
+          </p>
+        )}
+        <div className="mt-3 flex flex-col divide-y divide-text-muted/10">
           {questionnaires.length === 0 && (
             <p className="py-6 font-body text-text-muted">
               No submissions yet.
@@ -343,6 +341,15 @@ export default async function AdminDashboardPage({
   );
 }
 
+function StatusBadge({ status }: { status: string }) {
+  const isConfirmed = status === "confirmed";
+  return (
+    <span className={`admin-badge ${isConfirmed ? "admin-badge-positive" : "admin-badge-neutral"}`}>
+      {status.replace("_", " ")}
+    </span>
+  );
+}
+
 function Stat({
   label,
   value,
@@ -353,8 +360,10 @@ function Stat({
   sub?: string;
 }) {
   return (
-    <div className="border border-text-muted/20 p-4">
-      <p className="font-display text-3xl font-extrabold text-accent">
+    <div className="border border-text-muted/15 p-4">
+      {/* Electric blue is the locked "data-only" accent (Brand Identity,
+          prompt.md) — orange is CTA-only, a KPI number is neither. */}
+      <p className="font-display text-3xl font-extrabold text-accent-data">
         {value}
       </p>
       <p className="mt-1 font-body text-xs text-text-muted uppercase">

@@ -40,11 +40,7 @@ export default async function AdminContentPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/admin" className="font-body text-sm text-accent underline underline-offset-4">
-        ← Back to admin
-      </Link>
-
-      <h1 className="mt-4 font-display text-3xl font-extrabold text-text-primary">
+      <h1 className="font-display text-3xl font-extrabold text-text-primary">
         Homepage content
       </h1>
       <p className="mt-2 font-body text-sm text-text-muted">
@@ -52,18 +48,19 @@ export default async function AdminContentPage() {
         redeploy needed.
       </p>
 
-      <div className="mt-10 flex flex-col divide-y divide-text-muted/20">
+      <div className="admin-card mt-10 flex flex-col divide-y divide-text-muted/10">
         {ordered.map((def, i) => {
           const row = rowsByKey.get(def.key);
+          const visible = row?.visible !== false;
           return (
-            <div key={def.key} className="flex items-center justify-between py-4">
-              <div>
+            <div key={def.key} className="flex items-center justify-between px-5 py-4">
+              <div className="flex items-center gap-3">
                 <p className="font-body text-text-primary">
                   {SECTION_LABELS[def.key] ?? def.label}
                 </p>
-                <p className="font-body text-xs text-text-muted">
-                  {row?.visible === false ? "Hidden" : "Visible"}
-                </p>
+                <span className={`admin-badge ${visible ? "admin-badge-positive" : "admin-badge-neutral"}`}>
+                  {visible ? "Visible" : "Hidden"}
+                </span>
               </div>
               <div className="flex items-center gap-4">
                 <SectionListControls
@@ -83,7 +80,7 @@ export default async function AdminContentPage() {
           );
         })}
 
-        <div className="flex items-center justify-between py-4">
+        <div className="flex items-center justify-between px-5 py-4">
           <p className="font-body text-text-primary">Pricing &amp; session config</p>
           <Link
             href="/admin/content/pricing_config"

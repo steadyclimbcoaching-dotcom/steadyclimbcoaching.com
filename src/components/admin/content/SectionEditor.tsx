@@ -85,7 +85,7 @@ export default function SectionEditor({
       ))}
 
       {error && <p className="font-body text-sm text-red-400">{error}</p>}
-      {saved && <p className="font-body text-sm text-accent">Saved.</p>}
+      {saved && <p className="font-body text-sm text-accent-data">Saved.</p>}
 
       <div className="flex items-center gap-4">
         <button
@@ -99,7 +99,7 @@ export default function SectionEditor({
           <button
             type="button"
             onClick={resetToDefault}
-            className="font-body text-sm text-text-muted underline underline-offset-4"
+            className="admin-btn-secondary px-4 py-2 font-body text-sm"
           >
             Reset to default
           </button>
@@ -185,7 +185,7 @@ function FieldEditor({
                 <button
                   type="button"
                   onClick={() => onChange(items.filter((_, idx) => idx !== i))}
-                  className="font-body text-sm text-red-400"
+                  className="admin-btn-danger self-start px-3 py-1.5 font-body text-sm"
                 >
                   Remove
                 </button>
@@ -197,7 +197,7 @@ function FieldEditor({
           <button
             type="button"
             onClick={() => onChange([...items, ""])}
-            className="mt-2 font-body text-sm text-accent underline underline-offset-4"
+            className="admin-btn-secondary mt-2 px-3 py-1.5 font-body text-sm"
           >
             + Add
           </button>
@@ -216,12 +216,43 @@ function FieldEditor({
     field.itemFields.map((f) => [f.key, f.type === "number" ? 0 : ""]),
   );
 
+  function moveItem(i: number, direction: "up" | "down") {
+    const j = direction === "up" ? i - 1 : i + 1;
+    if (j < 0 || j >= items.length) return;
+    const next = [...items];
+    [next[i], next[j]] = [next[j], next[i]];
+    onChange(next);
+  }
+
   return (
     <div>
       <p className="font-body text-sm font-semibold text-text-primary">{field.label}</p>
       <div className="mt-3 flex flex-col gap-6">
         {items.map((item, i) => (
-          <div key={i} className="flex flex-col gap-3 border border-text-muted/20 p-4">
+          <div key={i} className="admin-card flex flex-col gap-3 p-4">
+            <div className="flex items-center justify-between">
+              <span className="admin-badge admin-badge-neutral">Entry {i + 1}</span>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => moveItem(i, "up")}
+                  disabled={i === 0}
+                  aria-label="Move up"
+                  className="admin-btn-secondary px-2 py-1 font-body text-sm disabled:opacity-30"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  onClick={() => moveItem(i, "down")}
+                  disabled={i === items.length - 1}
+                  aria-label="Move down"
+                  className="admin-btn-secondary px-2 py-1 font-body text-sm disabled:opacity-30"
+                >
+                  ↓
+                </button>
+              </div>
+            </div>
             {field.itemFields.map((f) => (
               <FieldEditor
                 key={f.key}
@@ -235,8 +266,11 @@ function FieldEditor({
             ))}
             <button
               type="button"
-              onClick={() => onChange(items.filter((_, idx) => idx !== i))}
-              className="self-start font-body text-sm text-red-400"
+              onClick={() => {
+                if (window.confirm("Remove this entry? This can't be undone once saved."))
+                  onChange(items.filter((_, idx) => idx !== i));
+              }}
+              className="admin-btn-danger self-start px-3 py-1.5 font-body text-sm"
             >
               Remove this entry
             </button>
@@ -246,7 +280,7 @@ function FieldEditor({
       <button
         type="button"
         onClick={() => onChange([...items, blankItem])}
-        className="mt-3 font-body text-sm text-accent underline underline-offset-4"
+        className="admin-btn-secondary mt-3 px-4 py-2 font-body text-sm"
       >
         + Add entry
       </button>

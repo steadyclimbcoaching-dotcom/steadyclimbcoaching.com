@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { db } from "@/lib/db";
 import { availabilityRules, blockedDates } from "@/lib/db/schema";
 import { asc } from "drizzle-orm";
@@ -16,11 +15,7 @@ export default async function AvailabilityAdminPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-16">
-      <Link href="/admin" className="font-body text-sm text-accent underline underline-offset-4">
-        ← Back to admin
-      </Link>
-
-      <h1 className="mt-4 font-display text-3xl font-extrabold text-text-primary">
+      <h1 className="font-display text-3xl font-extrabold text-text-primary">
         Availability
       </h1>
       <p className="mt-2 font-body text-sm text-text-muted">
@@ -35,7 +30,7 @@ export default async function AvailabilityAdminPage() {
         <AvailabilityRulesEditor initialRules={rules} />
       </section>
 
-      <section className="mt-16">
+      <section className="mt-12">
         <h2 className="font-display text-xl font-bold text-text-primary">
           Blocked dates
         </h2>

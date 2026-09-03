@@ -59,17 +59,23 @@ export default function AvailabilityRulesEditor({ initialRules }: { initialRules
   }
 
   async function deleteRule(id: number) {
-    setRules((prev) => prev.filter((r) => r.id !== id));
-    await fetch("/api/admin/availability-rules", {
+    if (!window.confirm("Remove these hours?")) return;
+    setError(null);
+    const res = await fetch("/api/admin/availability-rules", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id }),
     });
+    if (!res.ok) {
+      setError("Failed to remove — please try again.");
+      return;
+    }
+    setRules((prev) => prev.filter((r) => r.id !== id));
   }
 
   return (
-    <div className="mt-4">
-      <div className="flex flex-col divide-y divide-text-muted/20">
+    <div className="admin-card mt-4 p-5">
+      <div className="flex flex-col divide-y divide-text-muted/10">
         {rules.length === 0 && (
           <p className="py-4 font-body text-text-muted">
             No availability set — the booking calendar will show no open slots until you add hours.
@@ -83,7 +89,7 @@ export default function AvailabilityRulesEditor({ initialRules }: { initialRules
             </p>
             <button
               onClick={() => deleteRule(r.id)}
-              className="font-body text-sm text-red-400 underline underline-offset-4"
+              className="admin-btn-danger px-3 py-1.5 font-body text-sm"
             >
               Remove
             </button>
@@ -91,7 +97,7 @@ export default function AvailabilityRulesEditor({ initialRules }: { initialRules
         ))}
       </div>
 
-      <form onSubmit={addRule} className="mt-6 flex flex-wrap items-end gap-3">
+      <form onSubmit={addRule} className="mt-6 flex flex-wrap items-end gap-3 border-t border-text-muted/10 pt-6">
         <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
           Day
           <select
