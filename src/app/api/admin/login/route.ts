@@ -4,6 +4,7 @@ import {
   ADMIN_SESSION_COOKIE,
   createSessionToken,
   verifyAdminPassword,
+  verifyAgencyPassword,
 } from "@/lib/adminAuth";
 
 export const runtime = "nodejs";
@@ -16,13 +17,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid request" }, { status: 400 });
   }
 
-  const valid = await verifyAdminPassword(parsed.data.password);
-  if (!valid) {
+  const { password } = parsed.data;
+  const isAgency = await verifyAgencyPassword(password);
+  const isClient = !isAgency && (await verifyAdminPassword(password));
+  if (!isAgency && !isClient) {
     return NextResponse.json({ error: "invalid password" }, { status: 401 });
   }
 
-  const res = NextResponse.json({ success: true });
-  res.cookies.set(ADMIN_SESSION_COOKIE, createSessionToken(), {
+  const role = isAgency ? "agency" : "client";
+  const res = NextResponse.json({ success: true, role });
+  res.cookies.set(ADMIN_SESSION_COOKIE, createSessionToken(role), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
