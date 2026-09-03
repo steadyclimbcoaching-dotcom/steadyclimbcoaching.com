@@ -8,6 +8,7 @@ import { verifyCallRequestToken } from "@/lib/callRequestToken";
 import { isSlotAvailable } from "@/lib/availability";
 import { getSessionTypes } from "@/lib/bookingConfig";
 import { sendEmail } from "@/lib/email";
+import { recordNotificationFailure } from "@/lib/notificationFailures";
 import { bookingConfirmationEmailHtml } from "@/lib/bookingEmails";
 import { createZoomMeeting } from "@/lib/video/zoom";
 import { createGoogleMeetMeeting } from "@/lib/video/googleMeet";
@@ -115,6 +116,12 @@ export async function POST(req: NextRequest) {
     });
     if (!result.success) {
       console.error(`[confirm-call] confirmation email failed for booking ${booking.id}:`, result.error);
+      await recordNotificationFailure({
+        context: "discovery_call_confirmation",
+        recipientEmail: payload.email,
+        errorMessage: result.error ?? "unknown error",
+        bookingId: booking.id,
+      });
     }
   });
 

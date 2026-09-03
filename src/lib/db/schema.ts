@@ -199,6 +199,31 @@ export const siteSections = pgTable("site_sections", {
     .defaultNow(),
 });
 
+// Trainer-visible record of a notification that failed to send even after
+// the Resend->SendGrid fallback (lib/email.ts) — a double-failure previously
+// only reached a console.error, with nothing surfacing it to Richard.
+// Deliberately DB-based rather than another email/SMS alert: if the
+// notification pipeline itself is down, alerting over the same pipeline
+// would fail the same way (Reliability Patterns — no single point of
+// failure for something a core flow depends on to notify a user).
+export const notificationFailures = pgTable(
+  "notification_failures",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    context: text("context").notNull(), // e.g. 'booking_confirmation', 'call_request_shortlist'
+    recipientEmail: text("recipient_email").notNull(),
+    errorMessage: text("error_message").notNull(),
+    bookingId: bigint("booking_id", { mode: "number" }),
+    acknowledgedAt: timestamp("acknowledged_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("idx_notification_failures_unacked").on(table.acknowledgedAt, table.createdAt),
+  ],
+);
+
 // Single-row-per-key settings store for integrations that need a token
 // persisted outside env vars (Google Meet's OAuth refresh token — obtained
 // via a one-time admin consent flow, not something that can live in a

@@ -561,12 +561,18 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
       The paid training-session flow's webhook path is covered by the integration test above rather
       than driving Stripe's own hosted checkout page in Playwright (deliberate scope call, confirmed
       with the user — keeps the e2e suite fast and non-flaky).
-- [ ] **No structured data** — Person + Service JSON-LD schema required by Cross-Cutting Requirements;
-      no `application/ld+json` found anywhere in `src`. (Sitemap, `robots.ts`, and OpenGraph metadata
-      are present — this is a partial SEO gap, not total.)
-- [ ] **Email double-failure has no trainer-visible alert** — if both Resend and SendGrid fail, it's
-      currently only a `console.error`, nothing reaches Richard. Reliability Pattern #2 (prompt-template.md)
-      calls for more than logging here.
+- [x] **No structured data** — closed 2026-09-03. Person + Service JSON-LD added to the homepage
+      (`src/app/page.tsx`), sourced from the same admin-editable bio/pricing content the page renders —
+      never a separately-hardcoded copy, so it can't drift out of sync. The credential name is fixed to
+      Richard's one confirmed real certification (ISSA Certified Personal Trainer) rather than pulled
+      from free-text copy, per the Content Dependencies fabrication rule.
+- [x] **Email double-failure has no trainer-visible alert** — closed 2026-09-03. New `notification_failures`
+      table + `lib/notificationFailures.ts`, written to from all five confirmation-email call sites
+      (`api/booking`, `api/booking/confirm-call`, `api/booking/request-call`, and both spots in
+      `api/webhooks/stripe`) whenever the Resend→SendGrid fallback both fail. Surfaces as a red banner at
+      the top of `/admin` — deliberately DB-based, not another email alert, since alerting over the same
+      pipeline that's already failing wouldn't help (Reliability Pattern #2). Covered by a real test
+      (`src/app/api/webhooks/stripe/route.test.ts`) proving a double-failure actually writes the row.
 
 ### Verify, not confirmed broken
 - [ ] `TRAINER_NOTIFICATION_EMAIL` in production is a masked secret — confirm in the Vercel dashboard

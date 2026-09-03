@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
-import { questionnaireResponses, funnelEvents, bookings } from "@/lib/db/schema";
-import { and, desc, gte, inArray, sql } from "drizzle-orm";
+import { questionnaireResponses, funnelEvents, bookings, notificationFailures } from "@/lib/db/schema";
+import { and, desc, gte, inArray, isNull, sql } from "drizzle-orm";
 import AdminLogoutButton from "@/components/AdminLogoutButton";
+import AcknowledgeFailureButton from "@/components/admin/AcknowledgeFailureButton";
 import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
@@ -35,6 +36,15 @@ async function getUpcomingBookings() {
     .limit(BOOKINGS_PAGE_SIZE);
 }
 
+async function getUnacknowledgedNotificationFailures() {
+  return db
+    .select()
+    .from(notificationFailures)
+    .where(isNull(notificationFailures.acknowledgedAt))
+    .orderBy(desc(notificationFailures.createdAt))
+    .limit(25);
+}
+
 async function getFunnelCounts() {
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // last 30 days
   const rows = await db
@@ -65,14 +75,21 @@ export default async function AdminDashboardPage({
 }: {
   searchParams: Promise<{ google?: string }>;
 }) {
-  const [questionnaires, funnel, upcomingBookings, googleConnected, googleClientConfigured] =
-    await Promise.all([
-      getRecentQuestionnaires(),
-      getFunnelCounts(),
-      getUpcomingBookings(),
-      isGoogleMeetConfigured(),
-      Promise.resolve(isGoogleOAuthClientConfigured()),
-    ]);
+  const [
+    questionnaires,
+    funnel,
+    upcomingBookings,
+    googleConnected,
+    googleClientConfigured,
+    failedNotifications,
+  ] = await Promise.all([
+    getRecentQuestionnaires(),
+    getFunnelCounts(),
+    getUpcomingBookings(),
+    isGoogleMeetConfigured(),
+    Promise.resolve(isGoogleOAuthClientConfigured()),
+    getUnacknowledgedNotificationFailures(),
+  ]);
   const zoomConfigured = isZoomConfigured();
   const { google: googleParam } = await searchParams;
 
@@ -94,6 +111,36 @@ export default async function AdminDashboardPage({
         <p className="mt-4 border border-red-400/40 bg-red-400/10 p-3 font-body text-sm text-red-400">
           Google Calendar connection failed — check server logs and try again.
         </p>
+      )}
+
+      {/* A booking/questionnaire confirmation that failed to send even after
+          the Resend->SendGrid fallback — this is the only place a client
+          who thinks they're booked but never got the email would surface,
+          so it goes first, above everything else. */}
+      {failedNotifications.length > 0 && (
+        <section className="mt-8 border border-red-400/40 bg-red-400/10 p-4">
+          <h2 className="font-display text-lg font-bold text-red-400">
+            {failedNotifications.length} notification{failedNotifications.length === 1 ? "" : "s"} failed
+            to send
+          </h2>
+          <div className="mt-3 flex flex-col divide-y divide-red-400/20">
+            {failedNotifications.map((f) => (
+              <div key={f.id} className="flex items-start justify-between gap-4 py-3">
+                <div>
+                  <p className="font-body text-sm text-text-primary">
+                    {f.context} — <span className="text-text-secondary">{f.recipientEmail}</span>
+                  </p>
+                  <p className="mt-1 font-body text-xs text-text-muted">{f.errorMessage}</p>
+                  <p className="mt-1 font-body text-xs text-text-muted">
+                    {f.createdAt.toLocaleString()}
+                    {f.bookingId ? ` · booking #${f.bookingId}` : ""}
+                  </p>
+                </div>
+                <AcknowledgeFailureButton id={f.id} />
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* Homepage content — text/visibility/order for every marketing

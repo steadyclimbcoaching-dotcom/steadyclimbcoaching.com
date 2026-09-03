@@ -4,6 +4,7 @@ import { getAvailableSlots } from "@/lib/availability";
 import { createCallRequestToken } from "@/lib/callRequestToken";
 import { callRequestEmailHtml } from "@/lib/bookingEmails";
 import { sendEmail } from "@/lib/email";
+import { recordNotificationFailure } from "@/lib/notificationFailures";
 import { isZoomConfigured } from "@/lib/video/zoom";
 import { isGoogleMeetConfigured } from "@/lib/video/googleMeet";
 
@@ -74,6 +75,11 @@ export async function POST(req: NextRequest) {
 
   if (!result.success) {
     console.error(`[request-call] failed to send availability email to ${clientEmail}:`, result.error);
+    await recordNotificationFailure({
+      context: "call_request_shortlist",
+      recipientEmail: clientEmail,
+      errorMessage: result.error ?? "unknown error",
+    });
     return NextResponse.json({ error: "Couldn't send the email — please try again." }, { status: 502 });
   }
 

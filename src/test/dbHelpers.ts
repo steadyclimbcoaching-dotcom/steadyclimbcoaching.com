@@ -15,7 +15,8 @@ export async function truncateTestTables() {
       processed_webhook_events,
       availability_rules,
       blocked_dates,
-      site_sections
+      site_sections,
+      notification_failures
     RESTART IDENTITY CASCADE
   `);
 }

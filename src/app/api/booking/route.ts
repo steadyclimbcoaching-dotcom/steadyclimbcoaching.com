@@ -9,6 +9,7 @@ import { getSessionTypes } from "@/lib/bookingConfig";
 import { getStripe } from "@/lib/stripe";
 import { getPricingConfig } from "@/lib/pricing";
 import { sendEmail } from "@/lib/email";
+import { recordNotificationFailure } from "@/lib/notificationFailures";
 import { bookingConfirmationEmailHtml } from "@/lib/bookingEmails";
 import { createZoomMeeting, isZoomConfigured } from "@/lib/video/zoom";
 import { createGoogleMeetMeeting, isGoogleMeetConfigured } from "@/lib/video/googleMeet";
@@ -95,6 +96,12 @@ export async function POST(req: NextRequest) {
       });
       if (!result.success) {
         console.error(`[booking] confirmation email failed for booking ${booking.id}:`, result.error);
+        await recordNotificationFailure({
+          context: "discovery_call_confirmation",
+          recipientEmail: clientEmail,
+          errorMessage: result.error ?? "unknown error",
+          bookingId: booking.id,
+        });
       }
     });
 

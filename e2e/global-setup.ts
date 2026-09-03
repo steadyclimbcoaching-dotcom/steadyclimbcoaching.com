@@ -19,7 +19,8 @@ export default async function globalSetup() {
         processed_webhook_events,
         availability_rules,
         blocked_dates,
-        site_sections
+        site_sections,
+        notification_failures
       RESTART IDENTITY CASCADE
     `;
     for (let dayOfWeek = 0; dayOfWeek < 7; dayOfWeek++) {

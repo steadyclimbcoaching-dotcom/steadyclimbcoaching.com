@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { db } from "@/lib/db";
-import { bookings, checkoutSessions } from "@/lib/db/schema";
+import { bookings, checkoutSessions, notificationFailures } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { getStripe } from "@/lib/stripe";
 import { truncateTestTables } from "@/test/dbHelpers";
@@ -14,13 +14,16 @@ vi.mock("next/server", async (importOriginal) => {
 });
 
 type SendEmailInput = { to: string; subject: string; html: string };
+type SendEmailResult = { success: boolean; provider: "resend" | "sendgrid" | "none"; error?: string };
 // Typed via a real (unused-at-runtime) parameter so mock.calls[0][0] below
 // is inferred as SendEmailInput instead of `never` — vi.fn() alone infers
-// solely from the implementation, which takes no arguments.
+// solely from the implementation, which takes no arguments. The return type
+// is widened past the default-implementation's literal "resend" so
+// mockResolvedValueOnce can return a "none"/failure result in other tests.
 const sendEmailMock = vi.hoisted(() =>
   // eslint-disable-next-line @typescript-eslint/no-unused-vars -- see comment above
-  vi.fn((...args: [SendEmailInput]) =>
-    Promise.resolve({ success: true, provider: "resend" as const }),
+  vi.fn((...args: [SendEmailInput]): Promise<SendEmailResult> =>
+    Promise.resolve({ success: true, provider: "resend" }),
   ),
 );
 vi.mock("@/lib/email", () => ({ sendEmail: sendEmailMock }));
@@ -146,5 +149,26 @@ describe("POST /api/webhooks/stripe", () => {
     expect(sendEmailMock).toHaveBeenCalledTimes(1);
     const emailArgs = sendEmailMock.mock.calls[0][0];
     expect(emailArgs.to).toBe("paying-client@example.com");
+  });
+
+  it("records a notification failure the trainer can see when the email double-fails", async () => {
+    sendEmailMock.mockResolvedValueOnce({
+      success: false,
+      provider: "none",
+      error: "Resend: no key; SendGrid: no key",
+    });
+    const booking = await seedPendingBooking();
+    const { POST } = await import("./route");
+
+    const res = await POST(signedRequest(completedCheckoutEvent));
+    await flushAfterCallbacks();
+    expect(res.status).toBe(200);
+
+    const failures = await db.select().from(notificationFailures);
+    expect(failures).toHaveLength(1);
+    expect(failures[0].context).toBe("booking_confirmation");
+    expect(failures[0].recipientEmail).toBe("paying-client@example.com");
+    expect(failures[0].bookingId).toBe(booking.id);
+    expect(failures[0].acknowledgedAt).toBeNull();
   });
 });

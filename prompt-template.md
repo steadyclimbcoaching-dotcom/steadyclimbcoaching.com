@@ -404,7 +404,12 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
    transactional email/SMS provider's key silently starts failing, every confirmation can stop sending
    with zero visible symptom — the flow still looks like it "succeeded" from the user's side. Configure
    a real fallback provider that retries on actual send failure (not just once at config-selection
-   time), and include a "test connection" action, not just "is a key present."
+   time), and include a "test connection" action, not just "is a key present." If even the fallback
+   provider fails, the failure needs a channel that doesn't depend on the same pipeline that's already
+   down — alerting a human over email when email itself is what's broken doesn't help. A small DB table
+   of failed notifications, surfaced on whatever admin/operator dashboard already exists, is enough for
+   a solo-operator-scale app; it doesn't need a second messaging integration just to report on the
+   first one failing.
 3. **Filter bots out of analytics/pageview tracking server-side, before a row is ever written.** Bot
    traffic pollution in a pageviews table is very hard to clean up retroactively — nothing in a stored
    row proves it came from a bot once it's already in the table.

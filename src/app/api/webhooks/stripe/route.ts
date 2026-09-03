@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { bookings, checkoutSessions, processedWebhookEvents } from "@/lib/db/schema";
 import { eq, and, ne } from "drizzle-orm";
 import { sendEmail } from "@/lib/email";
+import { recordNotificationFailure } from "@/lib/notificationFailures";
 import { bookingConfirmationEmailHtml, questionnaireUrlFor } from "@/lib/bookingEmails";
 import { createZoomMeeting } from "@/lib/video/zoom";
 import { createGoogleMeetMeeting } from "@/lib/video/googleMeet";
@@ -96,6 +97,11 @@ export async function POST(req: NextRequest) {
             `[stripe-webhook] Confirmation email failed for ${record.clientEmail}:`,
             result.error,
           );
+          await recordNotificationFailure({
+            context: "checkout_confirmation",
+            recipientEmail: record.clientEmail,
+            errorMessage: result.error ?? "unknown error",
+          });
         }
       });
     }
@@ -163,5 +169,11 @@ async function confirmBookingAndNotify(bookingId: number, clientEmail: string) {
   });
   if (!result.success) {
     console.error(`[stripe-webhook] Confirmation email failed for booking ${bookingId}:`, result.error);
+    await recordNotificationFailure({
+      context: "booking_confirmation",
+      recipientEmail: clientEmail,
+      errorMessage: result.error ?? "unknown error",
+      bookingId,
+    });
   }
 }
