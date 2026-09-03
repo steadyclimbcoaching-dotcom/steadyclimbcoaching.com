@@ -378,7 +378,12 @@ covers:
   schema-driven editor form (a small set of field types — text/textarea/number/list/image — covers
   nearly every real section) rather than a bespoke editor per section. Keep this scoped to *content*,
   not app logic — an interactive feature's framing copy (headline/subhead) can be admin-editable while
-  its actual mechanism (calculator math, booking logic) stays in code.
+  its actual mechanism (calculator math, booking logic) stays in code. **Generate the server-side save
+  validation from the exact same field schema the editor UI renders from** (one small mapper: text →
+  `z.string()`, a list field's "exactly N items" constraint → `.length(N)`, etc.) — a separate, looser
+  server-side check (e.g. "accept any JSON object") lets a save silently violate the UI's own documented
+  constraints and reach the DB, breaking the public page render with no guard at all. One schema, read
+  by both the form and the API route, is what actually keeps them from drifting apart.
 - **Website-specific funnel analytics** — visitor → core-action-started → core-action-completed. No
   third-party booking/payment tool can see this, because the visitor hasn't reached their system yet;
   this is exactly what the conversion events from the Locked Tech Decisions' Analytics entry are for.
@@ -476,7 +481,48 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
     key renders with no visible iframe/checkbox at all — it auto-populates a dummy token invisibly by
     design. Before treating a missing widget UI as a real defect, check the actual verification value
     (e.g. `window.turnstile` and the hidden response input) rather than only checking for the visual
-    element a real key would produce.
+    element a real key would produce. Separately: after wiring up a real key for launch, actually verify
+    it landed — an env-var push during initial deployment can silently carry the test key forward into
+    production if it's copied from a `.env.local` that still has it, leaving bot protection genuinely
+    inert with no visible symptom. Confirmed live on this exact project: production's site key was still
+    the Cloudflare test key weeks after "launch," found only by running `vercel env pull
+    --environment=production` and diffing the actual site-key value, not just checking that *a* value
+    was set.
+16. **Next.js's `after()` throws when a route handler is invoked directly, outside a real request
+    context** — confirmed empirically ("`after` was called outside a request scope"), which matters
+    because App Router route handlers are otherwise plain exported functions
+    (`POST(req: NextRequest)`), directly callable in a test with a constructed `NextRequest` and no
+    running server. For any route using `after()` (which should be every route with a background side
+    effect, per pattern #1), tests need to mock `next/server`'s `after` export to a version that still
+    runs the callback — just observably, e.g. queuing its promise so the test can await it — rather than
+    the real fire-later semantics that only exist inside an actual server.
+17. **A dedicated test database, not per-test transactions, is the pragmatic choice at solo-operator
+    scale.** Wrapping each test in a rolled-back transaction requires threading a transaction-scoped DB
+    client through every function under test — invasive for code that imports a module-level `db`
+    singleton directly, which is the common pattern. Instead: a second database in the same local
+    Postgres instance, schema pushed once, tables truncated in `beforeEach`. This requires running that
+    handful of DB-touching test files sequentially (not parallel workers), since concurrent truncation
+    from different files racing the same database silently corrupts unrelated tests' state.
+18. **Don't automate a third party's hosted page in an e2e suite just to reach "full coverage."** A
+    payment provider's hosted checkout (or similar redirect-away flow) is realistically covered by
+    splitting the work: an integration test drives that provider's webhook directly with a real signed
+    test event (proving the confirmation/idempotency logic), while the e2e suite stays scoped to
+    whatever flow stays on your own domain end-to-end. Driving a third party's actual page adds fragility
+    (their DOM can change under you) without proving anything your own integration test doesn't already
+    cover more precisely.
+19. **Make an external provider's base URL env-configurable so e2e tests can point it at a local fake
+    server instead of mocking application code.** A tiny local HTTP server standing in for
+    Resend/SendGrid/etc., with the real SDK/fetch call hitting it, exercises the actual fallback logic
+    (retry, provider-switch) end-to-end through a real browser — closer to reality than `vi.mock`-ing the
+    email module inside an e2e run ever could be, and needs no real credentials. Never hardcode the
+    resulting env values (even acknowledged "dev-only" ones, including a bcrypt hash of a dev password)
+    directly in a tracked test/CI config file — load them the same way other test tooling does, from a
+    gitignored env file, so nothing secret-shaped ever enters git history.
+20. **Keep `@types/node` aligned with the actual Node version the project runs on, not whatever
+    `create-next-app` scaffolded.** A mismatch (e.g. `@types/node@^20` pinned while actually running
+    Node 24) can silently block installing an unrelated new dev dependency later, because that
+    dependency's own peer-dependency range assumes the newer types — surfacing as a confusing
+    `ERESOLVE` conflict pointing at the wrong package.
 
 ---
 
@@ -497,12 +543,18 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
   appropriate to the business type (Organization/LocalBusiness/Product/Service schema). If content
   marketing (a blog, resource library) is planned for SEO purposes, it only works if posts target
   specific keywords and link back to the core conversion action — not just "publish content regularly."
+  Source structured-data fields from the same live/admin-editable content the page already renders,
+  never a separately-maintained copy — it will drift. The exception is any field carrying
+  fabrication/legal risk (a credential name, a certification) per the Content Dependencies tiering
+  above: pin that specific field to a fixed, confirmed-real string even while the rest of the schema
+  stays dynamic.
 - **Failure & edge-case handling:** define what happens on a failed/declined payment, a booking
   conflict, a bounced transactional email, and a third-party API (payment, calendar, chat) being down —
   each needs a defined fallback, not a silent failure or dead end.
 - **Testing:** unit tests on core business logic (checkout, booking, or whatever the core conversion
   mechanism is), an integration test for any webhook handler, and one end-to-end test covering the
-  full core-conversion flow before Phase 1 is marked done.
+  full core-conversion flow before Phase 1 is marked done. See Reliability Patterns #16-19 below for
+  hard-won specifics on actually building this against a Next.js App Router + Postgres stack.
 - **Mobile-first:** every feature fully usable on a phone, not just responsive-looking.
 
 **Out of scope unless requested later:** `[explicitly list what NOT to build yet, so an AI coding tool

@@ -587,8 +587,18 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
 Concrete, reusable patterns from this specific build were generalized into the shared template rather
 than kept here — see `prompt-template.md`'s Locked Tech Decisions (Zoom S2S OAuth vs. Google Meet
 consent-OAuth; self-hosted-calendar build-vs-buy), Content Dependencies (tiered fabrication-risk
-framework), Visual Design Direction (competitor check), Admin Dashboard (admin-editable CMS content
-layer), and Reliability Patterns #13-15 (the `"use client"`-into-server-file bundler gotcha; a literal
-pre-launch deployment checklist; Cloudflare Turnstile's test-key invisible-widget behavior). Consult
-those sections directly rather than duplicating them here — this file stays the record of what actually
+framework), Visual Design Direction (competitor check), Admin Dashboard (the admin-editable CMS content
+layer, and generating its server-side save validation from the exact same schema the editor UI renders
+from), Cross-Cutting Requirements' SEO bullet (source structured data from the same live content the
+page renders, pin only the fabrication-risk fields), and Reliability Patterns #13-20 — the `"use
+client"`-into-server-file bundler gotcha; a literal pre-launch deployment checklist; Cloudflare
+Turnstile's test-key invisible-widget behavior *and* the separate risk of the test key silently
+surviving into production (caught live on this project, weeks after "launch," only by diffing the
+actual production site-key value); `next/server`'s `after()` throwing outside a real request context and
+needing a mock for direct route-handler tests; a dedicated test database with per-file sequential runs
+instead of per-test transactions; splitting e2e coverage away from a third party's hosted page (Stripe
+Checkout) into a webhook integration test instead; faking an external provider via an env-configurable
+base URL rather than mocking application code, and never hardcoding even "dev-only" secrets in a tracked
+test config file; and keeping `@types/node` aligned with the actual Node runtime version. Consult those
+sections directly rather than duplicating them here — this file stays the record of what actually
 happened on *this* project.
