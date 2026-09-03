@@ -199,6 +199,27 @@ export const siteSections = pgTable("site_sections", {
     .defaultNow(),
 });
 
+// Generic block-instance model for the homepage (canvas-block-builder
+// design doc) — replaces one-row-per-fixed-key site_sections rows for
+// actual page content. `blockType` (not unique, unlike site_sections.key)
+// is what allows multiple instances of the same block type to exist.
+// pricing_config is NOT a block and stays in site_sections untouched.
+export const pageBlocks = pgTable(
+  "page_blocks",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    blockType: text("block_type").notNull(),
+    variant: text("variant"),
+    content: jsonb("content").notNull(),
+    visible: boolean("visible").notNull().default(true),
+    sortOrder: integer("sort_order").notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("idx_page_blocks_sort_order").on(table.sortOrder)],
+);
+
 // Trainer-visible record of a notification that failed to send even after
 // the Resend->SendGrid fallback (lib/email.ts) — a double-failure previously
 // only reached a console.error, with nothing surfacing it to Richard.
