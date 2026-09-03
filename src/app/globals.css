@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
+@layer components {
+  .input {
+    border: 1px solid var(--color-text-muted);
+    background: transparent;
+    color: var(--color-text-primary);
+    padding: 0.75rem 1rem;
+    font-family: var(--font-body), serif;
+    border-radius: 2px;
+  }
+  .input:focus {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 1px;
+  }
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Base — near-black, premium high-contrast backdrop (Brand Identity, prompt.md) */
+  --color-base: #0a0a0a;
+
+  /* Primary accent — Neon Orange. CTA-only. Verified: near-black text on this
+     orange is 6.64:1 (white text fails at 3.16:1) — see prompt.md Color theory. */
+  --color-accent: #ff5722;
+  --color-accent-text: #0a0a0a;
+
+  /* Secondary (data-only) accent — Electric Blue. Never on a button. */
+  --color-accent-data: #00f0ff;
+
+  /* Neutrals — verified against the near-black base, not eyeballed (prompt.md). */
+  --color-text-primary: #c4bcb2; /* 10.54:1 */
+  --color-text-secondary: #a89f94; /* 7.59:1 */
+  --color-text-muted: #8a8177; /* 5.17:1 */
+
+  --background: var(--color-base);
+  --foreground: var(--color-text-primary);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-base: var(--color-base);
+  --color-accent: var(--color-accent);
+  --color-accent-text: var(--color-accent-text);
+  --color-accent-data: var(--color-accent-data);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+  --font-display: var(--font-unbounded);
+  --font-body: var(--font-fraunces);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body), serif;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display), sans-serif;
+}
+
+/* Chalk-dust/concrete grain texture across dark sections (Visual Design Direction,
+   prompt.md) — not generic film grain, tied to gym materiality. Applied via a
+   fixed, low-opacity noise layer so it doesn't repaint on scroll. */
+.grain::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Respect reduced-motion preference — GSAP entrances/ScrollTrigger should also
+   check this in JS, this is the CSS-level fallback. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

@@ -1,0 +1,436 @@
+# [Business/Brand Name] Website — Build Prompt (Template)
+
+> **How to use this template:** Fill in every `[bracketed]` field for the specific business. Do not
+> reuse a previous project's archetype, palette, fonts, or "unforgettable" signature moment — Steps
+> under Visual Design Direction must be re-run fresh each time so the output doesn't converge toward a
+> generic house style. Delete this note once filled in.
+
+> **Before filling in a single bracket, ask the stakeholder — don't assume.** A guessed answer produces
+> a generic result even when the template's method is followed correctly. Ask:
+> 1. What exactly does this business sell or do, and who specifically is the ideal customer (not
+>    "everyone")?
+> 2. Founder-led personal brand, or company/product brand?
+> 3. What do 2-3 direct competitors' sites look like? (needed to avoid landing on the same generic
+>    direction everyone else in the space already uses)
+> 4. Is there an existing brand — logo, colors, fonts — to work within, or is this being created from
+>    scratch?
+> 5. What's the single action a visitor should take? (the Phase 1 core conversion action)
+> 6. Does this business need online payments/transactions, and does it need a logged-in user area?
+>    (determines whether Phase 2 / Phase 3 apply at all)
+> 7. Any hard constraints — existing hosting/CMS, budget, timeline, must-use tech?
+> 8. What's the one thing a visitor should remember and describe to someone else afterward?
+> 9. Is the core service delivered in-person, remote, or hybrid? (determines whether video-call
+>    tooling, location/maps, or scheduling logistics belong in the locked stack at all)
+> 10. Beyond a generic Privacy Policy/Terms of Service, does this industry require its own consent or
+>     disclosure documents (liability waiver, medical consent, financial/investment disclosure, age
+>     verification)? If unsure, treat "yes" as the safe default and confirm with the stakeholder before
+>     launch, not after.
+> 11. How long should user-submitted data actually be retained, and who can request its deletion? Get
+>     a real answer — don't leave "stated retention period" as an unfilled placeholder in the shipped
+>     copy.
+>
+> Do not proceed past Step 1 of Visual Design Direction (Domain/Audience/Tone) on assumption — those
+> fields must come from real answers, not a plausible guess.
+
+**Role:** Act as a senior full-stack developer and UI/UX expert specializing in high-conversion
+`[industry]` platforms.
+
+**Project:** Build a `[business type, e.g. "boutique law firm," "SaaS analytics tool," "artisan bakery
+e-commerce site," "dental practice"]` website in phased milestones — Phase 1 (marketing site + core
+conversion action), Phase 2 (transactions/payments, if applicable), Phase 3 (authenticated user
+area, if applicable). Confirm each phase works before starting the next; do not attempt all phases in
+one pass.
+
+**Core goal:** Convert visitors into `[customers / clients / patients / subscribers / leads]` by
+`[showcasing expertise / building trust / demonstrating product value — pick what's true]`, while
+selling on the emotional reality of the audience, not just features.
+
+---
+
+## Locked Tech Decisions
+
+Resolve every "or" before implementation starts — an AI coding tool given open choices will either
+pick arbitrarily or half-implement both. Example defaults (swap per project constraints, but always
+end with one locked stack, never a list of options):
+
+- Framework: `[e.g. Next.js App Router]`
+- Styling: `[e.g. Tailwind CSS]`
+- Animation: `[e.g. GSAP + ScrollTrigger, or CSS-only, or Motion for React]`
+- Database: `[e.g. PostgreSQL via Prisma/Drizzle — only if the project needs persistence]`
+- Auth: `[only if there's an authenticated area — e.g. NextAuth/Auth.js]`
+- Payments: `[only if transactional — e.g. Stripe Checkout + Billing Portal, no raw card fields]`
+- Email: `[e.g. Resend as primary — only if the flow sends transactional email. If any core flow's only
+  user-visible confirmation is an email, lock a fallback provider too (e.g. SendGrid) with real
+  fallback-on-send-failure logic, not just "a key is configured" — see Reliability Patterns below]`
+- Hosting: `[e.g. Vercel — preview deployment per PR as staging, production on main; each phase gate is
+  confirmed against a preview URL, not local dev only]`
+- DNS/domain: `[e.g. Cloudflare, pointed at hosting provider]`
+- Bot/spam protection: `[e.g. Cloudflare Turnstile on every form that writes to a DB or sends email]`
+- `[If the core service is delivered remotely: video-call tooling, e.g. Zoom/Meet, and how the link
+  reaches the user]`
+- Analytics: `[e.g. Vercel Web Analytics, Plausible — pick a privacy-friendly option if a consent
+  banner isn't otherwise required]`. List the actual conversion events to track — e.g. core-action
+  started, core-action completed, form submitted, checkout started, checkout completed. "Converts
+  visitors" is unverifiable without this.
+
+---
+
+## Content Dependencies (blocking — cannot be fabricated by an AI coding tool)
+
+List what must be supplied by the business before Phase 1 can ship to production — these are content
+prerequisites, not implementation details. Common examples: real photography/video, testimonials or
+case studies, founder/company bio copy, real outcome statistics or proof claims used in headline copy
+(never ship a placeholder stat as if it were real — that's a truth-in-advertising exposure), and any
+signed consent/disclosure documents identified in scaffolding question 10 above.
+
+Development may proceed against clearly-labeled placeholder content (e.g. `[PLACEHOLDER — pending]`
+alt text, obviously-fake stat values) but nothing placeholder may reach production.
+
+---
+
+## Brand Identity
+
+Decide first: is this a **founder-led personal brand** (the owner/practitioner IS the brand — solo
+trainers, consultants, creators, boutique practices) or a **company/product brand** (the business is
+the entity, not one person — most SaaS, retail, multi-location businesses)? This changes voice (1st
+person "I" vs. company voice "we"), photography requirements (real founder photography vs. product/
+lifestyle photography), and how testimonials are framed.
+
+**Archetype:** Pick one primary (+ optionally one secondary) from the twelve brand archetypes —
+Hero, Caregiver, Sage, Magician, Ruler, Creator, Explorer, Rebel, Lover, Jester, Everyman, Innocent —
+based on what the audience actually needs from this brand (authority? comfort? transformation?
+belonging?). Don't default to Hero because it's common; derive it from the audience and problem.
+
+**Guide, not Hero — a required distinction (Donald Miller's StoryBrand framework).** This archetype
+governs personality, tone, and visual language for the brand itself — it is a completely separate
+question from *narrative role* in the actual copy. In every piece of story-shaped copy (hero section,
+pain-point block, testimonials, CTAs), **the customer is always the hero of the story; the brand is
+only ever the Guide.** A Guide earns that role through two things, both of which must show up in the
+copy: **empathy** (the Frustration/Inefficiency lever below — proof the brand understands the
+customer's specific struggle) and **authority** (real credentials, results, testimonials — proof the
+brand can actually help). This applies with extra force when the chosen archetype is literally "Hero"
+— that label describes the brand's *personality* (bold, decisive, action-oriented tone), not license to
+write copy where the business is the one who struggles, acts, and triumphs. If a headline reads like
+it's about the brand's own journey rather than the customer's, it's drifted out of the Guide role
+regardless of which archetype was picked.
+
+**This is a hard constraint, not a style preference — verify it, don't just aim for it.** Donald
+Miller's own StoryBrand AI tool is built with over 100 pages of rules that mechanically refuse to let
+generated copy cast the brand as the hero; treat every headline, CTA, and sound bite drafted from this
+doc the same way. Before finalizing any piece of copy, check it against one question: *whose sentence
+is this — the customer's or the brand's?* ("We've helped thousands transform" fails; "Stop Exercising.
+Start Transforming." passes, because it's a command directed at the customer, not a claim about the
+brand.)
+
+**Color theory:**
+- Base color: `[dominant background — dark, light, or a specific saturated tone; derive from tone, not
+  habit]`.
+- Primary accent: `[one color]`, used ONLY for the single most important action per screen (primary
+  CTA, active state, key callouts) — never spread across decorative elements.
+- Secondary accent (if the product has data/functional UI — dashboards, charts, statuses): `[one
+  color]`, restricted to that functional role, never used for marketing CTAs.
+- Every color choice must survive: "does this serve the context, or did I default to it?" (a law firm
+  with a neon gradient destroys trust; a kids' product with a muted corporate palette feels dead.)
+
+**Typography:** Pick a distinctive display font + a refined body font — avoid Arial/Roboto/Inter/
+system fonts and avoid whatever the *previous* project used, so output doesn't converge toward a
+default "AI house style." The pairing should encode something true about the brand (e.g., an
+authority/warmth duality, a technical/human duality) rather than being decorative.
+
+**Illustrative examples — method only, never copy an answer wholesale into a different project.** Note
+these examples assume a Western audience's color associations (e.g. white = purity, red = urgency) —
+if the actual audience skews to a different cultural context, re-derive color meaning for that
+audience rather than assuming these hold:
+
+| Industry | Plausible archetype | Plausible palette direction | Why |
+|---|---|---|---|
+| Personal trainer / coach | Hero + Caregiver | Dark, high-contrast, one energetic accent | Transformation + support duality; energy signals intensity |
+| Beauty salon / hair / makeup studio | Lover + Magician | Warm metallics (rose gold/champagne) + one saturated jewel accent (blush, berry, or deep plum), soft glow/reflective textures | Sensory indulgence + the transformation "reveal" moment — mirrors the literal mirror-and-vanity-light experience of the service |
+| Estate/trusts law firm | Sage + Ruler | Deep neutral (navy/charcoal), muted single accent, generous whitespace | Authority + calm competence; a neon accent would destroy trust |
+| Children's education app | Innocent + Jester | Bright, saturated, multiple playful colors (exception to "single accent") | Playfulness IS the product here, not decoration |
+| Funeral home / end-of-life care | Caregiver + Sage | Soft warm neutrals, low-saturation accent, no dark/high-energy palette | Comfort and dignity; intensity would feel disrespectful |
+| Luxury real estate | Ruler + Creator | Deep base + one metallic/muted accent, huge negative space | Restraint reads as exclusivity, not more color |
+| Fintech / B2B SaaS | Sage + Ruler (or Magician if AI-forward) | Cool neutral base, precise single accent, a distinct secondary color reserved for data/charts | Trust + technical precision |
+| SaaS / software product (general) | Sage + Everyman | Light neutral base, one confident accent (indigo/teal), product screenshots as the hero visual instead of lifestyle photography | Users live inside the product for hours — clarity and transparency build trust faster than decoration |
+| E-commerce / DTC retail | No default — depends entirely on product category (Explorer+Creator for outdoor/adventure gear, Rebel for streetwear, Lover+Innocent for handmade/artisanal goods, Ruler+Magician for premium tech) | No default — audit the actual product photography first; the palette must let the product lead, not compete with it | The product IS the visual identity; the site's job is to recede and let it read clearly |
+| Artisan food / craft brand | Creator + Everyman | Warm organic tones, tactile/handmade texture cues | Authenticity outperforms polish here |
+
+Two projects in the same list row still shouldn't end up identical — audience specifics (a boutique
+family law firm vs. a corporate M&A firm are both "Sage + Ruler" but should not share a palette) still
+require running Step 1/Step 2 above fresh. Note also that "transformation" alone doesn't determine the
+answer: a personal trainer and a beauty salon are both selling transformation, yet land on opposite
+archetypes and palettes (effort/discipline vs. indulgence/glamour) — derive from the *nature* of the
+transformation and the audience's relationship to it, not just the category of business. The table
+shows the method produces *different* answers per context, not a lookup table to select from.
+
+**For status/luxury-adjacent positioning (Ruler-leaning, or any brand where the buyer is partly buying
+how they'll be perceived), keep the status motivation implied, never stated directly.** A luxury buyer
+won't admit — even to themselves — that status is part of the purchase, so copy that says it outright
+("show everyone how successful you are") asks them to confess something they'd rather not confess, and
+it backfires. Say what the product does with total precision and restraint instead, and let the status
+payoff stay implicit in the specificity itself.
+
+**Brand content requirements:**
+- If founder-led: real photography/video of the actual person, first-person copy voice, a dedicated
+  bio/story section, testimonials naming the founder specifically.
+- If company/product-led: consistent product photography/UI screenshots, company voice, case studies
+  naming real (or realistic placeholder) customers.
+
+---
+
+## Messaging & Emotional Positioning
+
+**Framework: Problem → Agitate → Solve**, built on three emotional levers appropriate to the audience —
+commonly Fear (cost of inaction / what happens if nothing changes), Frustration (past failed attempts
+with competitors or alternatives), and Success/Aspiration (the identity or outcome they actually want).
+For B2B/enterprise contexts, relabel as Risk, Inefficiency, and Confidence/ROI — same structure,
+different vocabulary.
+
+**Underneath that, Donald Miller's finer-grained PEACE structure** — Problem, Empathy, Answer, Change,
+End Result — is what actually produces short, sayable sound bites, not paragraphs. Empathy is its own
+explicit line, not just a tone that colors the Frustration copy: a literal sentence like "We know how
+that feels" earns Guide status faster than an empathetic *tone* implied across longer copy. Draft one
+short sound bite per PEACE step (each should be sayable out loud at a cocktail party, not read off a
+page) before writing the fuller page copy — the fuller copy elaborates the sound bites, it doesn't
+replace them.
+
+**Own one problem, not three.** The core positioning sound bite must commit to a single problem — "the
+more problems you illustrate, the less effective your messaging is." A pain-point block on the page can
+still use a few bullets to make that one problem concrete and specific, but they should read as facets
+of one named problem, not three equally-weighted, unrelated complaints. If the draft can't name what
+the *one* problem is in a single sentence, it hasn't been picked yet.
+
+**Clarity beats cleverness — a hard rule, not a style preference.** The core sound bites (headline,
+tagline, primary CTA) must be jargon-free even when the business is deeply technical — "does the
+average customer know what a kilowatt is?" Technical vocabulary can appear in supporting copy to
+demonstrate real authority (see Guide/Hero above), but never in the line meant to be remembered and
+repeated.
+
+Fill in per project:
+- The one problem being owned: `[a single sentence — not a list]`
+- Fear/Risk: `[the consequence of staying stuck with the owned problem above — not a disconnected
+  scare]`
+- Frustration/Inefficiency: `[what they've already tried that failed them — facets of the owned
+  problem]`
+- Success/Aspiration: `[don't stop at the literal outcome — state who the customer *becomes*.
+  "You're not selling the product, you're selling the identity of the person who has it" (Miller) — a
+  feature/outcome list is the proof, the identity is what's actually being sold]`
+
+**Where this plugs into the page:** hero headline (Success), a pain-point block right after the hero
+(Frustration, 2nd person, elaborating the one owned problem), any cost/value calculator (reframe as
+cost of inaction, not just price), proof sections (curate so the set hits all three emotional beats —
+explicitly at least one Fear/Risk-led, one Frustration/Inefficiency-led, and one Success-led piece, not
+three that all sound the same), CTAs (identity/outcome language over generic "Sign up now").
+
+**A Simple Plan, visibly on the page.** Near the primary CTA, include a short, numbered plan — 2 to 4
+steps ("1. Book a call. 2. Get your plan. 3. Start [outcome].") — stating exactly what happens after
+someone acts. This is a specific, proven anxiety-reducer (StoryBrand's "plan" step): a visitor who
+can't picture what happens next after clicking a CTA hesitates more, regardless of how good the rest of
+the page is. Every project in this portfolio needs this element; it's currently missing from all of
+them.
+
+**Guardrail:** fear and urgency copy stays honest — no scare tactics, no fabricated scarcity, no
+dark-pattern trial/billing flows. Any stat or results claim used in proof sections (e.g. "X% of
+customers achieve Y") must be a real, evidenceable number before launch, not placeholder copy left in
+by habit — unverified results claims are a truth-in-advertising exposure once live.
+
+If the business offers a downloadable lead magnet or any per-user-generated asset (a PDF, a report, a
+personalized plan): decide upfront whether it's pre-written in a small number of static variants
+(cheaper, reliable, reviewable) or generated live per request (flexible, but carries cost, latency, and
+review-liability implications if the content gives advice in a regulated-adjacent area like health,
+finance, or legal). Lock one; don't leave it ambiguous.
+
+---
+
+## Visual Design Direction
+
+### Step 1 — Context-driven reasoning (do this before any aesthetic choice)
+- Domain: `[what is this business, concretely]`
+- Audience: `[who uses this, and what visual language do they already trust or distrust]`
+- Tone: `[derive from domain+audience — don't pick arbitrarily]`
+- Visual appropriateness check: does each visual choice survive "does this serve the context?"
+
+### Step 2 — Break the probability bias
+Generate five design directions, ranked most-generic/expected → most-unexpected/distinctive:
+1. `[most probable/generic direction for this industry — likely template-shaped]` — scrutinize, likely
+   reject or cherry-pick only individual elements that survive the context check.
+2. `[still-common direction]`
+3. `[a distinctive but appropriate direction]`
+4. `[a less common direction — different medium/material/reference than the others]`
+5. `[most unexpected direction that could still genuinely serve the context]`
+
+Cherry-pick across all five — don't just take #3-5 wholesale, and don't reject #1-2 outright if a
+specific element within them genuinely serves the context. Combine deliberately into one direction.
+State which tiers were rejected and why, and which elements were kept, so the reasoning is auditable.
+Log the strongest direction that was *not* chosen, so a future revision of this brand doesn't drift
+back to a generic default out of habit.
+
+**Chosen direction:** `[tone name]` — `[one paragraph describing it]`
+
+**Typography (locked):** `[display font]` for `[which moments]`, `[body font]` for `[which moments]`.
+
+**Color & atmosphere:** `[texture/depth treatment — tie it to something specific to the domain, not a
+generic "grain overlay" or "gradient mesh" applied out of habit]`.
+
+**Spatial composition:** `[asymmetry / overlap / diagonal flow / grid-breaking elements / negative
+space vs. density — describe the actual layout logic, not just "modern and clean"]`.
+
+**Motion:** one orchestrated page-load moment (staggered reveal) over scattered micro-interactions;
+scroll-triggered and hover states that surprise, matched to the chosen tone's intensity. Before locking
+a specific effect, check whether it requires a paid plugin tier of the chosen animation library (e.g.
+GSAP's SplitText sits behind Club GreenSock) — prefer a free-tier implementation (manual DOM splitting,
+CSS-only) unless the paid tier is explicitly budgeted.
+
+**Differentiation — the one unforgettable thing:** `[the single signature interaction or visual moment
+someone will remember and describe to someone else]`.
+
+### Step 3 — Build in HTML/CSS/JS first
+Prototype the aesthetic layer in plain HTML/CSS before porting into the target framework — the design
+lives at the CSS layer; framework conversion is mechanical, the design thinking is not.
+
+### Step 4 — Curate and verify
+Review as a senior designer would: UX review (does the layout guide the eye, is hierarchy clear, are
+interactive elements discoverable), visual design review (composition, harmony, clear identity).
+Verify against the actual rendered output (screenshot or browser), not against what the code should
+theoretically produce. Iterate on real pixel values.
+
+**Constraints:** `[framework/perf/accessibility requirements — e.g. Lighthouse ≥ 90 mobile, WCAG
+contrast, mobile-first]`.
+
+---
+
+## Phase 1 — Marketing Site + Core Conversion Action (MVP)
+
+- Hero: `[headline strategy tied to the Success/Aspiration emotional lever]` + single primary CTA.
+- Pain-point block (Frustration lever), directly after the hero, before trust content.
+- Core conversion mechanism: `[booking / demo request / purchase / signup — whatever this business's
+  primary action is]`.
+- Trust content: `[testimonials / case studies / before-after proof / reviews — whatever fits]`,
+  curated across the three emotional levers.
+- **Acceptance criteria:** `[Lighthouse target, core flow completable end-to-end on mobile, brand
+  voice consistent throughout]`.
+
+## Phase 2 — Transactions (if applicable)
+
+- `[payment/checkout flow, subscription handling, disclosure requirements — omit this phase entirely
+  if the business doesn't transact online]`.
+
+## Phase 3 — Authenticated Area (if applicable)
+
+- `[client portal / dashboard / account area — omit if the business has no logged-in user surface]`.
+
+---
+
+## Admin Dashboard (stakeholder-facing)
+
+Every project needs a way for the business owner to see what's happening without reading the database
+directly — bookings/leads, revenue, and the handful of KPIs that actually matter for this specific
+business. But **check what's already covered before building anything custom.** A locked third-party
+platform (a booking system, a payment processor, a CRM) usually ships its own operator dashboard —
+Calendly shows its own bookings, Stripe shows its own revenue, Fresha shows its own staff/booking
+management. Building a parallel custom view of the same data is wasted scope and a second place for
+that data to drift out of sync. Custom admin work should focus only on what no locked platform already
+covers:
+
+- **Data that spans multiple systems** — e.g. a booking plus its intake-form responses plus that
+  customer's history, when the booking platform and the form live in different places.
+- **Content management** nothing else provides — portfolio/testimonial curation, blog/article CRUD,
+  service-menu edits.
+- **Website-specific funnel analytics** — visitor → core-action-started → core-action-completed. No
+  third-party booking/payment tool can see this, because the visitor hasn't reached their system yet;
+  this is exactly what the conversion events from the Locked Tech Decisions' Analytics entry are for.
+  An events table nobody ever looks at isn't useful — the dashboard is where it gets read.
+
+If a custom dashboard is warranted, gate it behind the same admin auth as the rest of the authenticated
+surface (see the Locked Tech Decisions' Auth entry) — never a public route, and never the same login as
+a regular customer/client account.
+
+---
+
+## Reliability Patterns (hard-won — verified against real incidents in prior builds, don't repeat them)
+
+These aren't hypothetical risks — each one caused a real production failure in a sibling project before
+being identified. Apply wherever the pattern is relevant, not just in an explicitly named feature.
+
+1. **Serverless background side effects must not be fire-and-forget.** Any email/webhook/notification
+   triggered from a request handler and not awaited before the response returns can be silently killed
+   mid-flight — the execution context can freeze the instant the response is sent. Use the platform's
+   supported "run after response" mechanism (e.g. Next.js's `after()`), never a bare
+   `promise.catch(console.error)`.
+2. **No single silent point of failure for anything a core flow depends on to notify a user.** If a
+   transactional email/SMS provider's key silently starts failing, every confirmation can stop sending
+   with zero visible symptom — the flow still looks like it "succeeded" from the user's side. Configure
+   a real fallback provider that retries on actual send failure (not just once at config-selection
+   time), and include a "test connection" action, not just "is a key present."
+3. **Filter bots out of analytics/pageview tracking server-side, before a row is ever written.** Bot
+   traffic pollution in a pageviews table is very hard to clean up retroactively — nothing in a stored
+   row proves it came from a bot once it's already in the table.
+4. **Escape `$` in any bcrypt (or other `$`-delimited) hash stored in a `.env` file.** Many `.env`
+   loaders do `$VAR`-style expansion and will silently truncate/corrupt the hash, breaking
+   credential-based auth in a way that's hard to diagnose.
+5. **Webhook idempotency needs two layers.** Dedupe on the provider's own event ID (a
+   processed-events table), AND guard the actual state-changing update with a
+   `WHERE status != 'already-fulfilled'`-style condition — so a retried delivery is a genuine no-op,
+   not a double-fulfillment, even if the event-ID layer is somehow bypassed.
+6. **Any suppression/exclusion list (opt-out, DNC, banned-user) must be checked at every point an item
+   could be shown or transacted** — at listing/display time AND at final checkout/transaction time —
+   not just once at signup.
+7. **Database discipline (Postgres/Prisma or equivalent):** every new query filter/sort pattern needs a
+   matching index — foreign keys are NOT auto-indexed by default. Every list endpoint needs a cap or a
+   bounded date range; never "fetch everything, filter client-side." A table meant to hold exactly one
+   row (a settings singleton) needs a DB-level uniqueness guard, not just app-level discipline assuming
+   nothing ever inserts a second row.
+8. **Abandoned-checkout/abandoned-booking cleanup must re-verify against the payment provider directly
+   before deleting or expiring anything** — a locally-stored status flag can be stale if a webhook was
+   delayed or lost. A real completed sale must never be silently discarded because of a missed webhook.
+9. **When building from an existing planning/business document, verify its claims — especially
+   checklist/status items — against the actual current codebase before treating them as ground truth.**
+   Planning docs go stale; code is the real source of truth.
+10. **Verify schema/migration changes against real data, not just a clean type-check.** After any
+    schema change, exercise the actual affected endpoints with real inputs, and for any new constraint,
+    deliberately try to violate it to confirm it's actually enforced.
+11. **`vercel env pull`-sourced values can carry a literal `\n` suffix** (the two characters `\` and
+    `n`, not an actual newline) baked into the string. Confirmed on a sibling project's `.env.local` —
+    it silently broke Cloudflare Turnstile and affected several other API keys/webhook secrets pulled
+    the same way. After any `vercel env pull`, inspect the raw file for a trailing `\n` on each value
+    before trusting it — don't assume a pulled env file is clean.
+12. **Never eyeball WCAG contrast — compute it.** A color that "looks dark enough" or "looks light
+    enough" can fail outright, and the single most common real failure is the most common default
+    choice: white text on a bright/saturated accent color. Before locking in any text/background color
+    pairing, convert to sRGB and compute the actual relative-luminance contrast ratio (convert from
+    OKLCH/HSL first if that's the working color space) — don't assume "WCAG 2.1 AA" is satisfied just
+    because it's stated as a requirement elsewhere in this doc. This caught a real, live 2.05:1 contrast
+    failure sitting on a hero headline's single most prominent word in a sibling project, undetected
+    across multiple prior passes until the math was actually run instead of assumed — and a "this color
+    is already validated" claim in another sibling project's own docs turned out to have never been
+    checked at all. Do this for every locked color decision, not just the ones that look risky.
+
+---
+
+## Cross-Cutting Requirements (all phases)
+
+- **Security:** HTTPS, secrets in environment variables, input validation on every form,
+  rate-limiting/bot-protection on public routes.
+- **Privacy/legal:** Privacy Policy + Terms of Service before collecting any personal or payment data.
+  State the actual retention period from scaffolding question 11 (not a placeholder), and how a user
+  requests deletion — honor within a defined window (e.g. 30 days).
+- **Consent/disclosure documents:** `[from scaffolding question 10 — e.g. liability waiver, medical
+  consent, financial disclosure, age verification. Omit this bullet only if the answer was genuinely
+  "no additional documents needed."]`
+- **Accessibility:** WCAG 2.1 AA as the testable target — not "reasonable" or "sufficient" contrast.
+  Verify the actual chosen type/color pairing against it, especially body copy at smaller sizes.
+  Keyboard-navigable, alt text on all images, captions on video.
+- **SEO:** meta titles/descriptions and OG tags per page, sitemap.xml and robots.txt, structured data
+  appropriate to the business type (Organization/LocalBusiness/Product/Service schema). If content
+  marketing (a blog, resource library) is planned for SEO purposes, it only works if posts target
+  specific keywords and link back to the core conversion action — not just "publish content regularly."
+- **Failure & edge-case handling:** define what happens on a failed/declined payment, a booking
+  conflict, a bounced transactional email, and a third-party API (payment, calendar, chat) being down —
+  each needs a defined fallback, not a silent failure or dead end.
+- **Testing:** unit tests on core business logic (checkout, booking, or whatever the core conversion
+  mechanism is), an integration test for any webhook handler, and one end-to-end test covering the
+  full core-conversion flow before Phase 1 is marked done.
+- **Mobile-first:** every feature fully usable on a phone, not just responsive-looking.
+
+**Out of scope unless requested later:** `[explicitly list what NOT to build yet, so an AI coding tool
+doesn't sprawl beyond the current phase]`.

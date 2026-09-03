@@ -1,0 +1,107 @@
+"use client";
+
+import { useState } from "react";
+
+interface BlockedDate {
+  id: number;
+  date: string;
+  reason: string | null;
+}
+
+export default function BlockedDatesEditor({
+  initialBlockedDates,
+}: {
+  initialBlockedDates: BlockedDate[];
+}) {
+  const [dates, setDates] = useState(initialBlockedDates);
+  const [date, setDate] = useState("");
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function addBlockedDate(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/admin/blocked-dates", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date, reason: reason || undefined }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error ?? "Failed to add");
+        return;
+      }
+      setDates((prev) => [...prev, data.blockedDate].sort((a, b) => a.date.localeCompare(b.date)));
+      setDate("");
+      setReason("");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function removeBlockedDate(id: number) {
+    setDates((prev) => prev.filter((d) => d.id !== id));
+    await fetch("/api/admin/blocked-dates", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+  }
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-col divide-y divide-text-muted/20">
+        {dates.length === 0 && (
+          <p className="py-4 font-body text-text-muted">No blocked dates.</p>
+        )}
+        {dates.map((d) => (
+          <div key={d.id} className="flex items-center justify-between py-3">
+            <p className="font-body text-text-secondary">
+              {d.date}
+              {d.reason ? ` — ${d.reason}` : ""}
+            </p>
+            <button
+              onClick={() => removeBlockedDate(d.id)}
+              className="font-body text-sm text-red-400 underline underline-offset-4"
+            >
+              Remove
+            </button>
+          </div>
+        ))}
+      </div>
+
+      <form onSubmit={addBlockedDate} className="mt-6 flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
+          Date
+          <input
+            type="date"
+            required
+            className="input"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
+        </label>
+        <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
+          Reason (optional)
+          <input
+            type="text"
+            className="input"
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="rounded-sm bg-accent px-4 py-2 font-display text-sm font-bold text-accent-text disabled:opacity-60"
+        >
+          Block date
+        </button>
+      </form>
+      {error && <p className="mt-2 font-body text-sm text-red-400">{error}</p>}
+    </div>
+  );
+}

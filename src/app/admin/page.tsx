@@ -1,0 +1,323 @@
+import Link from "next/link";
+import { db } from "@/lib/db";
+import { questionnaireResponses, funnelEvents, bookings } from "@/lib/db/schema";
+import { and, desc, gte, inArray, sql } from "drizzle-orm";
+import AdminLogoutButton from "@/components/AdminLogoutButton";
+import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
+import { isZoomConfigured } from "@/lib/video/zoom";
+import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
+
+export const dynamic = "force-dynamic";
+
+const QUESTIONNAIRE_PAGE_SIZE = 25;
+const BOOKINGS_PAGE_SIZE = 25;
+
+async function getRecentQuestionnaires() {
+  // Bounded list — no unbounded findMany (Reliability Patterns).
+  return db
+    .select()
+    .from(questionnaireResponses)
+    .orderBy(desc(questionnaireResponses.createdAt))
+    .limit(QUESTIONNAIRE_PAGE_SIZE);
+}
+
+async function getUpcomingBookings() {
+  return db
+    .select()
+    .from(bookings)
+    .where(
+      and(
+        gte(bookings.scheduledStart, new Date()),
+        inArray(bookings.status, ["pending_payment", "confirmed"]),
+      ),
+    )
+    .orderBy(bookings.scheduledStart)
+    .limit(BOOKINGS_PAGE_SIZE);
+}
+
+async function getFunnelCounts() {
+  const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000); // last 30 days
+  const rows = await db
+    .select({
+      eventType: funnelEvents.eventType,
+      count: sql<number>`count(*)`.mapWith(Number),
+    })
+    .from(funnelEvents)
+    .where(gte(funnelEvents.createdAt, since))
+    .groupBy(funnelEvents.eventType);
+
+  const counts = Object.fromEntries(rows.map((r) => [r.eventType, r.count]));
+  return {
+    visitor: counts.visitor ?? 0,
+    booking_started: counts.booking_started ?? 0,
+    booking_completed: counts.booking_completed ?? 0,
+    questionnaire_submitted: counts.questionnaire_submitted ?? 0,
+  };
+}
+
+function pct(numerator: number, denominator: number): string {
+  if (denominator === 0) return "—";
+  return `${((numerator / denominator) * 100).toFixed(1)}%`;
+}
+
+export default async function AdminDashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ google?: string }>;
+}) {
+  const [questionnaires, funnel, upcomingBookings, googleConnected, googleClientConfigured] =
+    await Promise.all([
+      getRecentQuestionnaires(),
+      getFunnelCounts(),
+      getUpcomingBookings(),
+      isGoogleMeetConfigured(),
+      Promise.resolve(isGoogleOAuthClientConfigured()),
+    ]);
+  const zoomConfigured = isZoomConfigured();
+  const { google: googleParam } = await searchParams;
+
+  return (
+    <div className="mx-auto max-w-5xl px-6 py-16">
+      <div className="flex items-center justify-between">
+        <h1 className="font-display text-3xl font-extrabold text-text-primary">
+          Admin
+        </h1>
+        <AdminLogoutButton />
+      </div>
+
+      {googleParam === "connected" && (
+        <p className="mt-4 border border-accent/40 bg-accent/10 p-3 font-body text-sm text-text-primary">
+          Google Calendar connected — Google Meet links will now be created automatically.
+        </p>
+      )}
+      {googleParam === "error" && (
+        <p className="mt-4 border border-red-400/40 bg-red-400/10 p-3 font-body text-sm text-red-400">
+          Google Calendar connection failed — check server logs and try again.
+        </p>
+      )}
+
+      {/* Homepage content — text/visibility/order for every marketing
+          section, plus pricing/session config (all admin-editable per the
+          approved plan). */}
+      <section className="mt-12">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xl font-bold text-text-primary">
+            Homepage content
+          </h2>
+          <Link
+            href="/admin/content"
+            className="font-body text-sm text-accent underline underline-offset-4"
+          >
+            Manage content →
+          </Link>
+        </div>
+      </section>
+
+      {/* Booking calendar management — availability rules + video
+          integrations (self-built calendar, replaces Calendly). */}
+      <section className="mt-12">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xl font-bold text-text-primary">
+            Booking calendar
+          </h2>
+          <Link
+            href="/admin/availability"
+            className="font-body text-sm text-accent underline underline-offset-4"
+          >
+            Manage availability →
+          </Link>
+        </div>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <div className="border border-text-muted/20 p-4">
+            <p className="font-display text-sm font-bold text-text-primary">Zoom</p>
+            <p className="mt-1 font-body text-sm text-text-muted">
+              {zoomConfigured
+                ? "Connected via Server-to-Server OAuth."
+                : "Not configured — set ZOOM_ACCOUNT_ID/ZOOM_CLIENT_ID/ZOOM_CLIENT_SECRET."}
+            </p>
+          </div>
+          <div className="border border-text-muted/20 p-4">
+            <p className="font-display text-sm font-bold text-text-primary">Google Meet</p>
+            <p className="mt-1 font-body text-sm text-text-muted">
+              {googleConnected
+                ? "Connected."
+                : googleClientConfigured
+                  ? "OAuth client configured but not connected yet."
+                  : "Not configured — set GOOGLE_CLIENT_ID/GOOGLE_CLIENT_SECRET."}
+            </p>
+            {googleClientConfigured && (
+              <a
+                href="/api/admin/google/connect"
+                className="mt-2 inline-block font-body text-sm text-accent underline underline-offset-4"
+              >
+                {googleConnected ? "Reconnect" : "Connect"} Google Calendar →
+              </a>
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Upcoming bookings — the trainer's actual schedule. */}
+      <section className="mt-16">
+        <h2 className="font-display text-xl font-bold text-text-primary">
+          Upcoming bookings
+        </h2>
+        <div className="mt-4 flex flex-col divide-y divide-text-muted/20">
+          {upcomingBookings.length === 0 && (
+            <p className="py-6 font-body text-text-muted">No upcoming bookings.</p>
+          )}
+          {upcomingBookings.map((b) => (
+            <div key={b.id} className="flex items-center justify-between py-4">
+              <div>
+                <p className="font-body text-text-primary">
+                  {b.clientName}{" "}
+                  <span className="font-body text-sm text-text-muted">{b.clientEmail}</span>
+                </p>
+                <p className="font-body text-sm text-text-secondary">
+                  {b.sessionType === "training_session" ? "Training Session" : "Strategy Call"} —{" "}
+                  {b.scheduledStart.toLocaleString("en-US", {
+                    timeZone: BOOKING_TIMEZONE,
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}
+                </p>
+              </div>
+              <div className="text-right">
+                <p className="font-body text-xs uppercase text-text-muted">{b.status}</p>
+                {b.videoJoinUrl && (
+                  <a
+                    href={b.videoJoinUrl}
+                    className="font-body text-xs text-accent underline underline-offset-4"
+                  >
+                    Join link
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Funnel KPIs — website-only visibility no third-party tool has
+          (Admin Dashboard, prompt.md): visitor → booking started → booking
+          completed → questionnaire submitted, last 30 days. */}
+      <section className="mt-12">
+        <h2 className="font-display text-xl font-bold text-text-primary">
+          Funnel — last 30 days
+        </h2>
+        <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+          <Stat label="Visitors" value={funnel.visitor} />
+          <Stat
+            label="Booking started"
+            value={funnel.booking_started}
+            sub={pct(funnel.booking_started, funnel.visitor)}
+          />
+          <Stat
+            label="Booking completed"
+            value={funnel.booking_completed}
+            sub={pct(funnel.booking_completed, funnel.booking_started)}
+          />
+          <Stat
+            label="Questionnaire submitted"
+            value={funnel.questionnaire_submitted}
+            sub={pct(
+              funnel.questionnaire_submitted,
+              funnel.booking_completed,
+            )}
+          />
+        </div>
+      </section>
+
+      {/* Questionnaire responses — this is the trainer's actual prep
+          material before a session; nothing else surfaces this data. */}
+      <section className="mt-16">
+        <h2 className="font-display text-xl font-bold text-text-primary">
+          Recent questionnaire submissions
+        </h2>
+        <div className="mt-4 flex flex-col divide-y divide-text-muted/20">
+          {questionnaires.length === 0 && (
+            <p className="py-6 font-body text-text-muted">
+              No submissions yet.
+            </p>
+          )}
+          {questionnaires.map((q) => (
+            <div key={q.id} className="py-6">
+              <div className="flex items-baseline justify-between">
+                <p className="font-body text-lg text-text-primary">
+                  {q.clientName}{" "}
+                  <span className="font-body text-sm text-text-muted">
+                    {q.clientEmail}
+                  </span>
+                </p>
+                <p className="font-body text-xs text-text-muted">
+                  {q.createdAt.toLocaleDateString()}
+                </p>
+              </div>
+              <dl className="mt-2 grid gap-1 font-body text-sm text-text-secondary">
+                <div>
+                  <dt className="inline font-semibold text-text-primary">
+                    Goals:{" "}
+                  </dt>
+                  <dd className="inline">{q.goals}</dd>
+                </div>
+                <div>
+                  <dt className="inline font-semibold text-text-primary">
+                    Activity level:{" "}
+                  </dt>
+                  <dd className="inline">{q.activityLevel}</dd>
+                </div>
+                {q.injuriesLimitations && (
+                  <div>
+                    <dt className="inline font-semibold text-text-primary">
+                      Injuries/limitations:{" "}
+                    </dt>
+                    <dd className="inline">{q.injuriesLimitations}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt className="inline font-semibold text-text-primary">
+                    Waiver:{" "}
+                  </dt>
+                  <dd className="inline">
+                    {q.waiverSignedAt
+                      ? `Signed ${q.waiverSignedAt.toLocaleDateString()}`
+                      : "Not signed"}
+                  </dd>
+                </div>
+              </dl>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Stat({
+  label,
+  value,
+  sub,
+}: {
+  label: string;
+  value: number;
+  sub?: string;
+}) {
+  return (
+    <div className="border border-text-muted/20 p-4">
+      <p className="font-display text-3xl font-extrabold text-accent">
+        {value}
+      </p>
+      <p className="mt-1 font-body text-xs text-text-muted uppercase">
+        {label}
+      </p>
+      {sub && (
+        <p className="mt-1 font-body text-xs text-text-secondary">
+          {sub} conversion
+        </p>
+      )}
+    </div>
+  );
+}

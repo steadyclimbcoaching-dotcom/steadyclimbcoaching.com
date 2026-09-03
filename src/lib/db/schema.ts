@@ -1,0 +1,213 @@
+import {
+  pgTable,
+  bigserial,
+  bigint,
+  boolean,
+  integer,
+  text,
+  timestamp,
+  jsonb,
+  index,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+
+// Pre-session questionnaire + liability waiver (Phase 1, prompt.md). The
+// client's first paid session cannot be confirmed until waiverSignedAt is
+// set — enforced at the booking-confirmation step, not just recorded here.
+// Health data retained per Cross-Cutting Requirements: duration of the
+// client relationship + 24 months, then deleted.
+export const questionnaireResponses = pgTable(
+  "questionnaire_responses",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    clientEmail: text("client_email").notNull(),
+    clientName: text("client_name").notNull(),
+    bookingId: bigint("booking_id", { mode: "number" }), // links back to the session it's for
+    goals: text("goals").notNull(),
+    activityLevel: text("activity_level").notNull(),
+    injuriesLimitations: text("injuries_limitations"),
+    availability: text("availability"),
+    consentBasis: text("consent_basis").notNull(), // e.g. 'questionnaire_form_submission'
+    waiverSignedAt: timestamp("waiver_signed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    // Admin dashboard lists/filters by recency and by whether a booking is
+    // linked — index what's actually queried (Reliability Patterns).
+    index("idx_questionnaire_created_at").on(table.createdAt),
+    index("idx_questionnaire_booking").on(table.bookingId),
+  ],
+);
+
+// Website-only funnel analytics (Admin Dashboard, prompt.md) — visitor →
+// booking started → booking completed → questionnaire submitted → checkout
+// started/completed → chatbot email captured. Bot-filtered server-side
+// before insertion (Reliability Patterns) — never trust a raw pageview.
+export const funnelEvents = pgTable(
+  "funnel_events",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    eventType: text("event_type").notNull(),
+    sessionId: text("session_id").notNull(),
+    metadata: jsonb("metadata"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    index("idx_funnel_event_type_created").on(
+      table.eventType,
+      table.createdAt,
+    ),
+  ],
+);
+
+// Idempotency guard for webhook deliveries (Reliability Patterns: dedupe on
+// the provider's own event ID, two-layer with any status-guarded update
+// downstream). Used by the Stripe webhook.
+export const processedWebhookEvents = pgTable("processed_webhook_events", {
+  id: text("id").primaryKey(), // provider's own event id
+  source: text("source").notNull(), // 'stripe'
+  processedAt: timestamp("processed_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// Trainer's recurring weekly availability (self-built booking calendar,
+// replaces Calendly). dayOfWeek/startMinutes/endMinutes are wall-clock in
+// BOOKING_TIMEZONE (lib/bookingConfig.ts) — converted to concrete UTC
+// instants at read time (lib/availability.ts), never stored pre-converted,
+// so a DST transition doesn't require a data migration.
+export const availabilityRules = pgTable(
+  "availability_rules",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    dayOfWeek: integer("day_of_week").notNull(), // 0=Sunday .. 6=Saturday
+    startMinutes: integer("start_minutes").notNull(), // minutes since midnight, local
+    endMinutes: integer("end_minutes").notNull(),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("idx_availability_rules_day").on(table.dayOfWeek)],
+);
+
+// One-off dates the trainer blocks out (vacation, holiday) — checked
+// against the "YYYY-MM-DD" calendar date in BOOKING_TIMEZONE.
+export const blockedDates = pgTable("blocked_dates", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  date: text("date").notNull().unique(),
+  reason: text("reason"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// The booking itself — a specific client, a specific slot. Free
+// (discovery_call) bookings go straight to 'confirmed'; paid
+// (training_session) bookings start 'pending_payment' and only flip to
+// 'confirmed' once the Stripe webhook confirms payment (see
+// api/webhooks/stripe/route.ts) — this is what makes "availability
+// confirmed before payment" actually safe: the slot is reserved the moment
+// the row is inserted, not after payment.
+//
+// Double-booking is prevented at the database layer, not just in app code
+// (Reliability Patterns — never trust a race-prone app-level check alone):
+// uq_bookings_active_slot below is a PARTIAL unique index on scheduledStart
+// that only applies while status is 'pending_payment' or 'confirmed', so a
+// cancelled/expired booking correctly frees the slot for someone else.
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    sessionType: text("session_type").notNull(), // 'discovery_call' | 'training_session'
+    scheduledStart: timestamp("scheduled_start", {
+      withTimezone: true,
+    }).notNull(),
+    scheduledEnd: timestamp("scheduled_end", { withTimezone: true }).notNull(),
+    clientName: text("client_name").notNull(),
+    clientEmail: text("client_email").notNull(),
+    status: text("status").notNull().default("pending_payment"), // 'pending_payment' | 'confirmed' | 'cancelled' | 'expired'
+    videoProvider: text("video_provider"), // 'zoom' | 'google_meet' | 'in_person' | null
+    videoJoinUrl: text("video_join_url"),
+    videoMeetingId: text("video_meeting_id"), // external id, needed to cancel/update the meeting later
+    questionnaireSent: boolean("questionnaire_sent").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("uq_bookings_active_slot")
+      .on(table.scheduledStart)
+      .where(sql`${table.status} in ('pending_payment', 'confirmed')`),
+    index("idx_bookings_status_created").on(table.status, table.createdAt),
+  ],
+);
+
+// One row per Stripe Checkout Session created (Phase 2, prompt.md) — the
+// second half of two-layer idempotency for the Stripe webhook: the event-id
+// dedup above stops a *retried delivery*, this status-guarded row stops a
+// *replayed/duplicate completion* of the same checkout from being applied
+// twice, and is also what abandoned-checkout cleanup re-verifies against
+// Stripe before ever deleting/expiring anything (Reliability Patterns —
+// never trust a locally-stored status flag alone).
+export const checkoutSessions = pgTable(
+  "checkout_sessions",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    stripeCheckoutSessionId: text("stripe_checkout_session_id")
+      .notNull()
+      .unique(),
+    clientEmail: text("client_email").notNull(),
+    kind: text("kind").notNull(), // 'one_time_session' — Monthly Membership removed
+    status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'expired'
+    stripeCustomerId: text("stripe_customer_id"),
+    bookingId: bigint("booking_id", { mode: "number" }), // the slot this checkout is paying for
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => [
+    index("idx_checkout_sessions_status_created").on(
+      table.status,
+      table.createdAt,
+    ),
+    index("idx_checkout_sessions_booking").on(table.bookingId),
+  ],
+);
+
+// Admin-configurable homepage sections — one JSON blob per section rather
+// than one column per field, since the sections have completely different
+// shapes (Hero: headline+CTA; Testimonials: an array of quote/name/beat)
+// and jsonb avoids a schema migration every time a section's fields change
+// (same reasoning as funnelEvents.metadata above). lib/sectionContent.ts
+// falls back to each component's hardcoded default when no row exists yet,
+// so this table is additive — no backfill needed for the site to keep
+// working exactly as it does today.
+export const siteSections = pgTable("site_sections", {
+  key: text("key").primaryKey(), // 'hero' | 'pain_point' | 'gallery' | 'testimonials' | 'roi_calculator' | 'bio' | 'booking' | 'pricing' | 'pricing_config'
+  content: jsonb("content").notNull(),
+  visible: boolean("visible").notNull().default(true),
+  sortOrder: integer("sort_order").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});
+
+// Single-row-per-key settings store for integrations that need a token
+// persisted outside env vars (Google Meet's OAuth refresh token — obtained
+// via a one-time admin consent flow, not something that can live in a
+// static env var). Zoom does NOT need this — Server-to-Server OAuth
+// re-derives a short-lived access token from env vars on every use.
+export const integrationSettings = pgTable("integration_settings", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+});

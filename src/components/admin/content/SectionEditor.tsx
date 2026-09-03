@@ -1,0 +1,285 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import type { FieldSchema } from "@/lib/adminSectionSchemas";
+
+type ObjectRecord = Record<string, unknown>;
+
+// Generic, schema-driven form for editing one site_sections row — one
+// component instead of nine bespoke editors, since every section's fields
+// reduce to the same handful of input shapes.
+export default function SectionEditor({
+  sectionKey,
+  schema,
+  initialContent,
+}: {
+  sectionKey: string;
+  schema: FieldSchema[];
+  initialContent: ObjectRecord;
+}) {
+  const [values, setValues] = useState<ObjectRecord>(initialContent);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  function setField(key: string, value: unknown) {
+    setValues((prev) => ({ ...prev, [key]: value }));
+    setSaved(false);
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/admin/sections/${sectionKey}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: values }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        setError(data?.error ?? "Failed to save");
+        return;
+      }
+      setSaved(true);
+    } catch {
+      setError("Failed to save");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="flex flex-col gap-8">
+      {schema.map((field) => (
+        <FieldEditor
+          key={field.key}
+          field={field}
+          value={values[field.key]}
+          onChange={(v) => setField(field.key, v)}
+        />
+      ))}
+
+      {error && <p className="font-body text-sm text-red-400">{error}</p>}
+      {saved && <p className="font-body text-sm text-accent">Saved.</p>}
+
+      <button
+        type="submit"
+        disabled={saving}
+        className="inline-flex items-center justify-center rounded-sm bg-accent px-8 py-4 font-display text-base font-bold text-accent-text disabled:opacity-60"
+      >
+        {saving ? "Saving…" : "Save"}
+      </button>
+    </form>
+  );
+}
+
+function FieldEditor({
+  field,
+  value,
+  onChange,
+}: {
+  field: FieldSchema;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  if (field.type === "text") {
+    return (
+      <label className="flex flex-col gap-2 font-body text-sm text-text-secondary">
+        {field.label}
+        <input
+          className="input"
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+    );
+  }
+
+  if (field.type === "textarea") {
+    return (
+      <label className="flex flex-col gap-2 font-body text-sm text-text-secondary">
+        {field.label}
+        <textarea
+          className="input"
+          rows={3}
+          value={typeof value === "string" ? value : ""}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+    );
+  }
+
+  if (field.type === "number") {
+    return (
+      <label className="flex flex-col gap-2 font-body text-sm text-text-secondary">
+        {field.label}
+        <input
+          type="number"
+          className="input"
+          value={typeof value === "number" ? value : 0}
+          onChange={(e) => onChange(Number(e.target.value))}
+        />
+      </label>
+    );
+  }
+
+  if (field.type === "string-list") {
+    const items: string[] = Array.isArray(value) ? (value as string[]) : [];
+    return (
+      <div>
+        <p className="font-body text-sm text-text-secondary">{field.label}</p>
+        <div className="mt-2 flex flex-col gap-2">
+          {items.map((item, i) => (
+            <div key={i} className="flex gap-2">
+              <textarea
+                className="input flex-1"
+                rows={2}
+                value={item}
+                onChange={(e) => {
+                  const next = [...items];
+                  next[i] = e.target.value;
+                  onChange(next);
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => onChange(items.filter((_, idx) => idx !== i))}
+                className="font-body text-sm text-red-400"
+              >
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => onChange([...items, ""])}
+          className="mt-2 font-body text-sm text-accent underline underline-offset-4"
+        >
+          + Add
+        </button>
+      </div>
+    );
+  }
+
+  if (field.type === "image") {
+    return <ImageFieldEditor field={field} value={value} onChange={onChange} />;
+  }
+
+  // object-list
+  const items: ObjectRecord[] = Array.isArray(value) ? (value as ObjectRecord[]) : [];
+  const blankItem: ObjectRecord = Object.fromEntries(
+    field.itemFields.map((f) => [f.key, f.type === "number" ? 0 : ""]),
+  );
+
+  return (
+    <div>
+      <p className="font-body text-sm font-semibold text-text-primary">{field.label}</p>
+      <div className="mt-3 flex flex-col gap-6">
+        {items.map((item, i) => (
+          <div key={i} className="flex flex-col gap-3 border border-text-muted/20 p-4">
+            {field.itemFields.map((f) => (
+              <FieldEditor
+                key={f.key}
+                field={f}
+                value={item[f.key]}
+                onChange={(v) => {
+                  const next = items.map((it, idx) => (idx === i ? { ...it, [f.key]: v } : it));
+                  onChange(next);
+                }}
+              />
+            ))}
+            <button
+              type="button"
+              onClick={() => onChange(items.filter((_, idx) => idx !== i))}
+              className="self-start font-body text-sm text-red-400"
+            >
+              Remove this entry
+            </button>
+          </div>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={() => onChange([...items, blankItem])}
+        className="mt-3 font-body text-sm text-accent underline underline-offset-4"
+      >
+        + Add entry
+      </button>
+    </div>
+  );
+}
+
+function ImageFieldEditor({
+  field,
+  value,
+  onChange,
+}: {
+  field: Extract<FieldSchema, { type: "image" }>;
+  value: unknown;
+  onChange: (value: unknown) => void;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const currentUrl = typeof value === "string" && value ? value : null;
+
+  async function handleFile(file: File) {
+    setUploading(true);
+    setError(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("slot", field.key);
+      if (currentUrl) formData.append("previousUrl", currentUrl);
+
+      const res = await fetch("/api/admin/upload-photo", { method: "POST", body: formData });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error ?? "Upload failed");
+        return;
+      }
+      onChange(data.url);
+    } catch {
+      setError("Upload failed");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div>
+      <p className="font-body text-sm text-text-secondary">{field.label}</p>
+      <p className="mt-1 font-body text-xs text-text-muted">
+        Recommended: {field.recommendedSize}
+      </p>
+
+      {currentUrl && (
+        <div className="relative mt-3 h-40 w-32 overflow-hidden border border-text-muted/20">
+          <Image src={currentUrl} alt="" fill sizes="128px" className="object-cover" />
+        </div>
+      )}
+      {!currentUrl && (
+        <p className="mt-3 font-body text-xs text-text-muted">
+          Using the default stock photo — upload one to replace it.
+        </p>
+      )}
+
+      <input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        disabled={uploading}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (file) handleFile(file);
+          e.target.value = "";
+        }}
+        className="mt-3 font-body text-sm text-text-secondary"
+      />
+      {uploading && <p className="mt-1 font-body text-xs text-text-muted">Uploading…</p>}
+      {error && <p className="mt-1 font-body text-xs text-red-400">{error}</p>}
+    </div>
+  );
+}

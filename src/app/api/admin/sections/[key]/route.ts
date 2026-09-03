@@ -1,0 +1,122 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+import { eq, sql } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { siteSections } from "@/lib/db/schema";
+import { isAuthorizedAdminRequest } from "@/lib/adminAuth";
+
+const bodySchema = z.object({
+  content: z.record(z.string(), z.unknown()).optional(),
+  visible: z.boolean().optional(),
+  sortOrder: z.number().int().optional(),
+});
+
+// Upserts a section's content/visibility/order (site_sections). Admin-only
+// content editing is exactly what this exists for — the generic content
+// shape (jsonb) is validated loosely here (any object) since the actual
+// per-field shape is enforced by the admin UI's schema
+// (lib/adminSectionSchemas.ts), not re-derived server-side per key.
+export async function PUT(
+  req: NextRequest,
+  { params }: { params: Promise<{ key: string }> },
+) {
+  if (!isAuthorizedAdminRequest(req)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
+  const { key } = await params;
+  const parsed = bodySchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid payload" }, { status: 400 });
+  }
+  const { content, visible, sortOrder } = parsed.data;
+
+  const existing = await db
+    .select()
+    .from(siteSections)
+    .where(eq(siteSections.key, key))
+    .limit(1);
+
+  if (existing.length === 0) {
+    if (content === undefined) {
+      return NextResponse.json(
+        { error: "content is required when creating a section for the first time" },
+        { status: 400 },
+      );
+    }
+    const [row] = await db
+      .insert(siteSections)
+      .values({
+        key,
+        content,
+        visible: visible ?? true,
+        sortOrder: sortOrder ?? 0,
+      })
+      .returning();
+    return NextResponse.json({ section: row }, { status: 201 });
+  }
+
+  const updates: Partial<typeof siteSections.$inferInsert> = { updatedAt: new Date() };
+  if (content !== undefined) updates.content = content;
+  if (visible !== undefined) updates.visible = visible;
+  if (sortOrder !== undefined) updates.sortOrder = sortOrder;
+
+  const [row] = await db
+    .update(siteSections)
+    .set(updates)
+    .where(eq(siteSections.key, key))
+    .returning();
+
+  return NextResponse.json({ section: row });
+}
+
+const swapSchema = z.object({ direction: z.enum(["up", "down"]) });
+
+// Reorders a section relative to its neighbor by swapping sortOrder values
+// — simpler and safer than renumbering the whole list from the client.
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ key: string }> },
+) {
+  if (!isAuthorizedAdminRequest(req)) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  const { key } = await params;
+  const parsed = swapSchema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) {
+    return NextResponse.json({ error: "invalid payload" }, { status: 400 });
+  }
+
+  const current = await db.select().from(siteSections).where(eq(siteSections.key, key)).limit(1);
+  if (current.length === 0) {
+    return NextResponse.json({ error: "section has no row yet — open its editor and save once first" }, { status: 404 });
+  }
+
+  const neighbor = await db
+    .select()
+    .from(siteSections)
+    .where(
+      parsed.data.direction === "up"
+        ? sql`${siteSections.sortOrder} < ${current[0].sortOrder}`
+        : sql`${siteSections.sortOrder} > ${current[0].sortOrder}`,
+    )
+    .orderBy(parsed.data.direction === "up" ? sql`${siteSections.sortOrder} desc` : sql`${siteSections.sortOrder} asc`)
+    .limit(1);
+
+  if (neighbor.length === 0) {
+    return NextResponse.json({ success: true }); // already at the edge — no-op
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .update(siteSections)
+      .set({ sortOrder: neighbor[0].sortOrder })
+      .where(eq(siteSections.key, current[0].key));
+    await tx
+      .update(siteSections)
+      .set({ sortOrder: current[0].sortOrder })
+      .where(eq(siteSections.key, neighbor[0].key));
+  });
+
+  return NextResponse.json({ success: true });
+}
