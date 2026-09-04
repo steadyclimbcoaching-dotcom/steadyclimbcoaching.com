@@ -603,9 +603,14 @@ test config file; keeping `@types/node` aligned with the actual Node runtime ver
 production outage caught live on this project — a new table (`notification_failures`) shipped to
 local dev and the local test database but never to production, so every `/admin` load 500'd
 (`relation "notification_failures" does not exist`) until caught via `vercel`'s runtime-error tooling
-and the schema was pushed to production's own `DATABASE_URL`; and #22, a real tablet-width layout bug
+and the schema was pushed to production's own `DATABASE_URL`; #22, a real tablet-width layout bug
 caught live on this project — a client-transformation card's text collapsed to one word per line at
 768-900px specifically (invisible at both the mobile-stacked and desktop-spacious views), traced to a
-flex-row breakpoint activating before there was actually room for both its children. Consult those
-sections directly rather than duplicating them here — this file stays the record of what actually
-happened on *this* project.
+flex-row breakpoint activating before there was actually room for both its children; and #23, a real
+outage of a newly-added agency login caught live on this project — its password hash existed only in a
+worktree's own gitignored `.env.local`/`.env.test`, never carried over to the main checkout when the
+branch merged and the worktree was deleted, surfacing only when a human tried the actual feature. Also
+widened #4 (bcrypt hash `$`-escaping) after the same incident's root cause turned out to be an unescaped
+hash getting shell-mangled specifically by Playwright's multi-command `webServer` invocation, not the
+app's own env loader. Consult those sections directly rather than duplicating them here — this file
+stays the record of what actually happened on *this* project.

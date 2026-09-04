@@ -420,7 +420,16 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
    row proves it came from a bot once it's already in the table.
 4. **Escape `$` in any bcrypt (or other `$`-delimited) hash stored in a `.env` file.** Many `.env`
    loaders do `$VAR`-style expansion and will silently truncate/corrupt the hash, breaking
-   credential-based auth in a way that's hard to diagnose.
+   credential-based auth in a way that's hard to diagnose. This isn't limited to the app's own runtime
+   loader — confirmed on this project with a test runner too: a plain `dotenv.config()` call (which does
+   NOT itself do `$`-expansion) loaded an unescaped hash correctly, but the value was then handed to a
+   multi-step shell command (`next build && next start`, Playwright's `webServer.command`) as an
+   environment assignment — and *that* shell interpreted `$xu5...`-shaped fragments as variable/
+   positional-parameter references, silently dropping most of the hash before the server ever started.
+   Escaping with `\$` in the source `.env` file fixed it, because the intermediate shell strips the
+   backslash and leaves a literal `$` rather than expanding it. Any tool that shell-invokes a
+   multi-command string with env values sourced from a `.env` file is a candidate for this same failure,
+   not just the framework's own dev/build process.
 5. **Webhook idempotency needs two layers.** Dedupe on the provider's own event ID (a
    processed-events table), AND guard the actual state-changing update with a
    `WHERE status != 'already-fulfilled'`-style condition — so a retried delivery is a genuine no-op,
@@ -554,6 +563,21 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
     width in the 640-1024px band in addition to phone and desktop sizes — a tablet viewport is not just
     "mobile but bigger" or "desktop but smaller," it's a distinct width regime a layout can fail in on
     its own.
+23. **Gitignored env files (`.env.local`, `.env.test`) do not travel with a git worktree merge — each
+    working directory has its own separate copy, and merging a branch's code changes nothing about the
+    main checkout's own copy.** A task done in an isolated worktree that adds a new required env var
+    (e.g. a new role's password hash) only sets it in the worktree's own `.env.local`/`.env.test`. Once
+    the branch is merged and the worktree is deleted, that copy is gone — the main checkout's files never
+    had it, silently breaking whatever depends on it with no code-level symptom (tests that construct
+    their own env/tokens programmatically can stay green while the real feature is broken end-to-end).
+    Confirmed live on this project: a newly-added agency-role login worked throughout a worktree-based
+    implementation and its own e2e run, then failed in the real app immediately after the branch was
+    merged and the worktree removed — the real cause surfaced only when a human tried the feature
+    firsthand, not from any test suite. After merging a worktree-developed branch, explicitly diff the
+    new/changed env vars the branch's code now depends on against the main checkout's actual
+    `.env.local`/`.env.test` (grep for each new `process.env.X` the branch introduced), and re-run the
+    full test suite — including e2e, not just unit tests — from the main checkout itself, not only from
+    inside the worktree, before considering the branch actually finished.
 
 ---
 
