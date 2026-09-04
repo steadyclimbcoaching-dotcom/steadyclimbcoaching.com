@@ -391,6 +391,53 @@ covers:
   this is exactly what the conversion events from the Locked Tech Decisions' Analytics entry are for.
   An events table nobody ever looks at isn't useful — the dashboard is where it gets read.
 
+**When content management needs more than one row per section — a block-registry model.** The
+one-table-per-section approach above is the right default: less to build, less to get wrong, correct
+for a fixed, small set of one-of-a-kind sections that won't be reordered or duplicated. Escalate past it
+only when the business genuinely needs real composition freedom the fixed model can't give — adding or
+removing a whole section without a deploy, using the same block type more than once (a second
+testimonial block, an extra stats section), or reordering the page itself, not just editing what's
+already there. Validated end-to-end on a real project (richardparkes.com, 2026-09-04); full design
+rationale and rollout sequencing in that project's
+`docs/superpowers/specs/2026-09-03-canvas-block-builder-design.md` if a deeper reference is useful.
+
+- **Shape**: a block-*instance* table, not one row per section — `id`, `block_type` (not unique, unlike
+  the fixed model's section key — this is what allows two instances of the same type), `variant`
+  (nullable — an optional pre-built layout alternative for that block type, e.g. text-left vs.
+  text-right), `content` (jsonb, same reasoning as the fixed model), `visible`, `sort_order`,
+  `updated_at`.
+- **A block registry** — one module mapping each `block_type` string to its component, default content,
+  and field schema. Reuse the exact same field-schema vocabulary (text/textarea/number/list/image) and
+  the same schema-generates-both-the-form-and-the-server-validation discipline as the fixed model above
+  — this is a different table shape, not a different content-editing philosophy.
+- **The public page renders an ordered list of block instances** (`blocks.filter(b => b.visible).map(
+  renderBlock)`, sorted by `sort_order`) instead of one fixed section per named key. An unregistered or
+  unrecognized `block_type` must be skipped, not thrown — one bad or orphaned row must never take the
+  whole homepage down.
+- **Migrating an existing fixed-schema site onto this model is non-destructive** — copy rows into the
+  new table, leave the old table and its rows untouched (a real rollback path if anything's wrong), and
+  push the new table's schema to local dev, local test, *and* production separately before any code
+  reads from it (Reliability Pattern #21 — this is exactly the mistake class that pattern exists to
+  prevent, and it's at its highest-stakes here since a page-render migration is customer-facing).
+- **Once admin gains structural power (add/remove a block, change its layout variant), split that from
+  day-to-day content editing behind two permission tiers**, not one flat "admin" role: a lower-trust
+  role (whatever a business owner or day-to-day operator uses) can edit content/visibility/reorder; a
+  higher-trust role (an agency, a technical lead, whoever actually owns the site's structure) can
+  additionally add, remove, or restyle a block instance. Enforce this at **both** the UI (hide the
+  controls a lower-trust role shouldn't see) **and** the API (the route itself must reject the
+  structural action for the lower-trust role) — a UI-only restriction is not a real security boundary,
+  only a convenience; confirmed as a real gap on richardparkes.com (the API initially allowed what the
+  UI had already stopped showing).
+- **The one hard boundary that keeps this from undermining a locked Brand Identity: free composition,
+  never free positioning.** A block instance's *content* is editable, its position in the page's
+  top-to-bottom order is editable, and (if the block type defines one) its layout *variant* is
+  editable — but the actual visual design of each block type (which fonts, which colors, spacing,
+  motion) stays locked in that block's component code, never admin-editable, and there is no
+  pixel/x-y canvas, no free-form drag-anywhere placement, no per-instance color/font override. An admin
+  content layer built on this pattern edits *what* shows and *in what order*, never *how it looks* —
+  the moment "how it looks" becomes admin-editable, the whole point of a locked Brand Identity (Brand
+  Identity section, above) is gone.
+
 If a custom dashboard is warranted, gate it behind the same admin auth as the rest of the authenticated
 surface (see the Locked Tech Decisions' Auth entry) — never a public route, and never the same login as
 a regular customer/client account.
