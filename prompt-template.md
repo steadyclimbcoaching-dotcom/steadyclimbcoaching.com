@@ -578,6 +578,22 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
     `.env.local`/`.env.test` (grep for each new `process.env.X` the branch introduced), and re-run the
     full test suite — including e2e, not just unit tests — from the main checkout itself, not only from
     inside the worktree, before considering the branch actually finished.
+24. **A Vercel Cron Job's scheduled request is always a `GET`, never `POST`** — confirmed against
+    Vercel's own documented example (`export function GET(request)` in their "Secure Cron Job Route
+    Handler" reference). A route handler that only exports `POST` will 405 on every single scheduled
+    invocation, with no error surfaced anywhere except the runtime request log (`GET /api/cron/... 405`)
+    — no exception, no alert, nothing in the function's own logs, since the handler never even runs.
+    Confirmed live on this project: an abandoned-checkout cleanup cron (`vercel.ts`'s `crons` config,
+    scheduled every 15 minutes) was implemented as `POST` from the project's very first commit and had
+    therefore likely never executed successfully in production for the project's entire lifetime — found
+    only by checking `get_runtime_logs` and noticing the recurring 405, not from any test (no test existed
+    for the route at all, and nothing else in the app calls a cron route directly, so nothing would ever
+    catch a wrong-method handler). This one is silent in a way most bugs aren't: the route still "works"
+    perfectly under manual/local testing if you happen to test it correctly, and returns a normal-looking
+    405 rather than crashing, so there's no incident to notice — only a job that quietly never ran. After
+    adding any `crons` entry, verify the handler is `GET` (not `POST`), and separately confirm it actually
+    ran on schedule at least once via `get_runtime_logs` shortly after deploying, not just that the route
+    responds correctly when called manually with the right method.
 
 ---
 

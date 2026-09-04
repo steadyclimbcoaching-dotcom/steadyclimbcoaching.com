@@ -20,7 +20,7 @@ const ABANDON_AFTER_MS_BOOKING = 1000 * 60 * 40; // 40 minutes
 // When a checkout is tied to a booking (self-built calendar), an expired
 // checkout also cascades to expire the booking — this is what actually
 // frees the slot back up for another client.
-export async function POST(req: NextRequest) {
+export async function GET(req: NextRequest) {
   // Vercel Cron Jobs automatically send this header when CRON_SECRET is
   // configured — https://vercel.com/docs/cron-jobs/manage-cron-jobs#securing-cron-jobs
   const authHeader = req.headers.get("authorization");
