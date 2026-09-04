@@ -10,7 +10,18 @@ export type FieldSchema =
   | { key: string; type: "number"; label: string }
   | { key: string; type: "string-list"; label: string; exactLength?: number }
   | { key: string; type: "object-list"; label: string; itemFields: FieldSchema[] }
-  | { key: string; type: "image"; label: string; recommendedSize: string };
+  | {
+      key: string;
+      type: "image";
+      label: string;
+      recommendedSize: string;
+      // Preview-only — never affects saved content. A single field (Hero,
+      // Bio) uses defaultUrl; an object-list's shared itemFields entry
+      // (Gallery) uses defaultUrls, cycled by array index the same way the
+      // public component resolves its own stock-photo fallback.
+      defaultUrl?: string;
+      defaultUrls?: readonly string[];
+    };
 
 function zodForField(field: FieldSchema): z.ZodTypeAny {
   switch (field.type) {

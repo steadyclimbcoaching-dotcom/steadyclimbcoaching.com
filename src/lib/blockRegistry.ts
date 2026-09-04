@@ -17,6 +17,7 @@ import {
   DEFAULT_PRICING_CONTENT,
 } from "@/lib/sectionDefaults";
 import { zodSchemaForFields, type FieldSchema } from "@/lib/fieldSchema";
+import { STOCK_PHOTOS } from "@/lib/stockPhotos";
 import { z } from "zod";
 
 export interface BlockVariant {
@@ -46,7 +47,13 @@ export const BLOCK_REGISTRY: Record<string, BlockDefinition> = {
     component: Hero,
     defaultContent: DEFAULT_HERO_CONTENT,
     schema: [
-      { key: "photoUrl", type: "image", label: "Photo", recommendedSize: "Portrait, 3:4 ratio — e.g. 1200×1600px" },
+      {
+        key: "photoUrl",
+        type: "image",
+        label: "Photo",
+        recommendedSize: "Portrait, 3:4 ratio — e.g. 1200×1600px",
+        defaultUrl: STOCK_PHOTOS.hero,
+      },
       { key: "headline", type: "text", label: "Headline" },
       { key: "ctaLabel", type: "text", label: "CTA button label" },
       { key: "planSteps", type: "string-list", label: "Simple Plan steps (exactly 3)", exactLength: 3 },
@@ -74,7 +81,13 @@ export const BLOCK_REGISTRY: Record<string, BlockDefinition> = {
         type: "object-list",
         label: "Client stories",
         itemFields: [
-          { key: "photoUrl", type: "image", label: "Photo", recommendedSize: "Portrait, 4:5 ratio — e.g. 1200×1500px" },
+          {
+            key: "photoUrl",
+            type: "image",
+            label: "Photo",
+            recommendedSize: "Portrait, 4:5 ratio — e.g. 1200×1500px",
+            defaultUrls: STOCK_PHOTOS.clientStories,
+          },
           { key: "clientInitial", type: "text", label: "Client name" },
           { key: "before", type: "textarea", label: "Before" },
           { key: "after", type: "textarea", label: "After" },
@@ -121,7 +134,13 @@ export const BLOCK_REGISTRY: Record<string, BlockDefinition> = {
     component: Bio,
     defaultContent: DEFAULT_BIO_CONTENT,
     schema: [
-      { key: "photoUrl", type: "image", label: "Photo", recommendedSize: "Portrait, 4:5 ratio — e.g. 1200×1500px" },
+      {
+        key: "photoUrl",
+        type: "image",
+        label: "Photo",
+        recommendedSize: "Portrait, 4:5 ratio — e.g. 1200×1500px",
+        defaultUrl: STOCK_PHOTOS.bio,
+      },
       { key: "headline", type: "text", label: "Headline" },
       { key: "identityText", type: "textarea", label: "Identity paragraph" },
       { key: "turningPointText", type: "textarea", label: "Turning-point paragraph" },

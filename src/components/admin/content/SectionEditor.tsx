@@ -155,10 +155,15 @@ function FieldEditor({
   field,
   value,
   onChange,
+  defaultUrl,
 }: {
   field: FieldSchema;
   value: unknown;
   onChange: (value: unknown) => void;
+  // Preview-only override for "image" fields inside an object-list, where
+  // the right default varies by array index (see ObjectListFieldEditor) —
+  // falls back to the field's own static defaultUrl otherwise.
+  defaultUrl?: string;
 }) {
   if (field.type === "text") {
     return (
@@ -249,7 +254,14 @@ function FieldEditor({
   }
 
   if (field.type === "image") {
-    return <ImageFieldEditor field={field} value={value} onChange={onChange} />;
+    return (
+      <ImageFieldEditor
+        field={field}
+        value={value}
+        onChange={onChange}
+        defaultUrl={defaultUrl ?? field.defaultUrl}
+      />
+    );
   }
 
   // object-list
@@ -300,6 +312,11 @@ function FieldEditor({
                 key={f.key}
                 field={f}
                 value={item[f.key]}
+                defaultUrl={
+                  f.type === "image" && f.defaultUrls
+                    ? f.defaultUrls[i % f.defaultUrls.length]
+                    : undefined
+                }
                 onChange={(v) => {
                   const next = items.map((it, idx) => (idx === i ? { ...it, [f.key]: v } : it));
                   onChange(next);
@@ -334,10 +351,12 @@ function ImageFieldEditor({
   field,
   value,
   onChange,
+  defaultUrl,
 }: {
   field: Extract<FieldSchema, { type: "image" }>;
   value: unknown;
   onChange: (value: unknown) => void;
+  defaultUrl?: string;
 }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -373,13 +392,13 @@ function ImageFieldEditor({
         Recommended: {field.recommendedSize}
       </p>
 
-      {currentUrl && (
+      {(currentUrl || defaultUrl) && (
         <div className="relative mt-3 h-40 w-32 overflow-hidden border border-text-muted/20">
-          <Image src={currentUrl} alt="" fill sizes="128px" className="object-cover" />
+          <Image src={currentUrl ?? defaultUrl!} alt="" fill sizes="128px" className="object-cover" />
         </div>
       )}
       {!currentUrl && (
-        <p className="mt-3 font-body text-xs text-text-muted">
+        <p className="mt-2 font-body text-xs text-text-muted">
           Using the default stock photo — upload one to replace it.
         </p>
       )}
