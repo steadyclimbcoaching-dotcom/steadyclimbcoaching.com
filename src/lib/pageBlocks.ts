@@ -16,7 +16,7 @@ export interface PageBlockRow {
  * anyway, batch it. Also used by the admin content list, which shows
  * hidden blocks too (with a badge), unlike the public page. */
 export async function getAllBlocks(): Promise<PageBlockRow[]> {
-  return db.select().from(pageBlocks).orderBy(asc(pageBlocks.sortOrder));
+  return db.select().from(pageBlocks).orderBy(asc(pageBlocks.sortOrder), asc(pageBlocks.id));
 }
 
 export async function getBlockById(id: number): Promise<PageBlockRow | null> {

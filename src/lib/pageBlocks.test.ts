@@ -22,6 +22,19 @@ describe("getAllBlocks", () => {
   it("returns an empty array when there are no blocks", async () => {
     expect(await getAllBlocks()).toEqual([]);
   });
+
+  it("breaks ties in sortOrder by id, for a deterministic order", async () => {
+    const inserted = await db
+      .insert(pageBlocks)
+      .values([
+        { blockType: "pricing", content: { headline: "b" }, sortOrder: 0 },
+        { blockType: "hero", content: { headline: "a" }, sortOrder: 0 },
+      ])
+      .returning();
+    const [first, second] = [...inserted].sort((a, b) => a.id - b.id);
+    const rows = await getAllBlocks();
+    expect(rows.map((r) => r.id)).toEqual([first.id, second.id]);
+  });
 });
 
 describe("getBlockById", () => {

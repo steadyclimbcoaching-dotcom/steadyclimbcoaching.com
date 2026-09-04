@@ -12,11 +12,43 @@ test.describe("admin block builder", () => {
 
     await page.goto("/admin/content");
     await expect(page.getByRole("button", { name: "+ Add block" })).toBeVisible();
+
+    // Count-based, not just "a Remove button is visible" — the seeded
+    // defaults already render Remove buttons, so a weaker assertion would
+    // pass even if the new row never appeared (the SortableBlockList
+    // stale-state bug this guards against: router.refresh() re-fetches
+    // initialBlocks, but without a key forcing a remount, useState's
+    // initializer doesn't re-run and the list silently keeps showing the
+    // pre-add rows).
+    const removeButtonsBefore = await page.getByRole("button", { name: "Remove" }).count();
+
     await page.getByRole("button", { name: "+ Add block" }).click();
     await page.getByLabel("Block type").selectOption("pricing");
     await page.getByRole("button", { name: "Add", exact: true }).click();
 
+    // No page.reload() here — this must reflect the server mutation via
+    // the client-side re-render alone.
+    await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(removeButtonsBefore + 1);
     await expect(page.getByRole("button", { name: "Remove" }).last()).toBeVisible();
+  });
+
+  test("hide/show toggle updates the badge in place, without a reload", async ({ page }) => {
+    await page.goto("/admin/login");
+    await page.getByPlaceholder("Password").fill(process.env.E2E_AGENCY_PASSWORD!);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await page.waitForURL("**/admin");
+
+    await page.goto("/admin/content");
+    const firstRow = page.locator(".admin-card > div").first();
+    await expect(firstRow.getByText("Visible", { exact: true })).toBeVisible();
+
+    await firstRow.getByRole("button", { name: "Hide" }).click();
+
+    // Same stale-state failure mode as the add-block case: the PUT
+    // succeeds server-side, but without the remount-on-server-change key
+    // the row would keep showing "Visible" / "Hide" until a manual reload.
+    await expect(firstRow.getByText("Hidden", { exact: true })).toBeVisible();
+    await expect(firstRow.getByRole("button", { name: "Show" })).toBeVisible();
   });
 
   test("client role sees no add/remove/variant controls", async ({ page }) => {

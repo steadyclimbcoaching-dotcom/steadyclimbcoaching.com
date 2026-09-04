@@ -27,7 +27,11 @@ export default async function AdminContentPage() {
       </p>
 
       <div className="mt-10">
-        <SortableBlockList initialBlocks={listItems} isAgency={role === "agency"} />
+        <SortableBlockList
+          key={listItems.map((b) => `${b.id}:${b.visible}`).join(",")}
+          initialBlocks={listItems}
+          isAgency={role === "agency"}
+        />
       </div>
 
       {role === "agency" && (
