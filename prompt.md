@@ -599,6 +599,13 @@ needing a mock for direct route-handler tests; a dedicated test database with pe
 instead of per-test transactions; splitting e2e coverage away from a third party's hosted page (Stripe
 Checkout) into a webhook integration test instead; faking an external provider via an env-configurable
 base URL rather than mocking application code, and never hardcoding even "dev-only" secrets in a tracked
-test config file; and keeping `@types/node` aligned with the actual Node runtime version. Consult those
+test config file; keeping `@types/node` aligned with the actual Node runtime version; #21, a real
+production outage caught live on this project — a new table (`notification_failures`) shipped to
+local dev and the local test database but never to production, so every `/admin` load 500'd
+(`relation "notification_failures" does not exist`) until caught via `vercel`'s runtime-error tooling
+and the schema was pushed to production's own `DATABASE_URL`; and #22, a real tablet-width layout bug
+caught live on this project — a client-transformation card's text collapsed to one word per line at
+768-900px specifically (invisible at both the mobile-stacked and desktop-spacious views), traced to a
+flex-row breakpoint activating before there was actually room for both its children. Consult those
 sections directly rather than duplicating them here — this file stays the record of what actually
 happened on *this* project.

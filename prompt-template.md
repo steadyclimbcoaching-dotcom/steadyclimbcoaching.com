@@ -523,6 +523,37 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
     Node 24) can silently block installing an unrelated new dev dependency later, because that
     dependency's own peer-dependency range assumes the newer types — surfacing as a confusing
     `ERESOLVE` conflict pointing at the wrong package.
+21. **A schema change pushed to local dev/test databases is not deployed until it's also pushed to
+    production — the code going live and the production schema being migrated are two separate steps,
+    and shipping only the first one takes the whole page down, not just the new feature.** Confirmed
+    live on this project: a new table (`drizzle-kit push` run against local dev and a local test DB)
+    shipped in the same commit as the code that queries it; production's database was never migrated,
+    so every load of the page using that query 500'd — `relation "..." does not exist` — until caught
+    via `vercel`'s runtime-error tooling and `drizzle-kit push` was re-run against production's own
+    `DATABASE_URL` (pulled via `vercel env pull`, since it's not the same database as local dev/test).
+    Add "push the schema to production" as an explicit step whenever a PR both changes `schema.ts` and
+    is about to be deployed — it's easy to remember for the *first* deploy of a new table and forget for
+    every deploy after that, since local dev already "just works" against its own already-migrated copy.
+22. **A responsive layout that looks fine at the mobile and desktop bookends can still break in the
+    tablet band in between — test actual tablet widths (roughly 640-1024px), not just phone and
+    laptop sizes.** The specific shape that bit this project: a flex-row (or grid) layout introduced at
+    an early Tailwind breakpoint (`sm:`, sometimes `md:`) combining a bounded-width text block
+    (`max-w-md` or similar) with an unconstrained/large-font element (a stat counter, a big number, a
+    badge) in the same row, with no `min-w-0`/`flex-1`/`shrink-0` discipline on either child. Below that
+    breakpoint everything stacks (fine); at desktop widths there's enough room for both (fine); but in
+    between, the row layout is active while there isn't yet enough width for both children's natural
+    size — a flex item's automatic minimum width defaults to its *content's* min-content size (for
+    wrapping text, that's the width of its single longest word), so the text block collapses to one word
+    per line while the unconstrained element holds its full size next to a lot of empty space. Confirmed
+    live on this project: a client-transformation card's Before/After copy did exactly this at 768-900px
+    width specifically, worse for entries whose stat had a longer suffix ("14 months" broke harder than
+    "32%") — invisible at both the mobile-stacked and desktop-spacious views a normal two-breakpoint
+    check would catch. Fix by deferring the row layout to a later breakpoint (e.g. `lg:` instead of
+    `sm:`) so the tablet band stays on the same stacked layout as mobile, rather than trying to patch the
+    row with min-width overrides. When testing ANY multi-column/side-by-side layout, check at least one
+    width in the 640-1024px band in addition to phone and desktop sizes — a tablet viewport is not just
+    "mobile but bigger" or "desktop but smaller," it's a distinct width regime a layout can fail in on
+    its own.
 
 ---
 
@@ -555,7 +586,8 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
   mechanism is), an integration test for any webhook handler, and one end-to-end test covering the
   full core-conversion flow before Phase 1 is marked done. See Reliability Patterns #16-19 below for
   hard-won specifics on actually building this against a Next.js App Router + Postgres stack.
-- **Mobile-first:** every feature fully usable on a phone, not just responsive-looking.
+- **Mobile-first:** every feature fully usable on a phone, not just responsive-looking. Verify at an
+  actual tablet width too, not just phone and desktop — see Reliability Pattern #22.
 
 **Out of scope unless requested later:** `[explicitly list what NOT to build yet, so an AI coding tool
 doesn't sprawl beyond the current phase]`.
