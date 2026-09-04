@@ -86,7 +86,7 @@ export default function TearSheetCard({
       </div>
 
       <div
-        className={`col-span-full flex flex-col gap-6 border-t border-text-muted/10 p-6 sm:col-span-3 sm:flex-row sm:items-center sm:justify-between sm:border-t-0 ${
+        className={`col-span-full flex flex-col gap-6 border-t border-text-muted/10 p-6 sm:col-span-3 sm:border-t-0 lg:flex-row lg:items-center lg:justify-between ${
           reverse ? "sm:order-1 sm:border-r" : "sm:order-2 sm:border-l"
         }`}
       >
