@@ -1,12 +1,22 @@
 # [Business/Brand Name] Website — Build Prompt (Template)
 
-> **How to use this template:** Fill in every `[bracketed]` field for the specific business. Do not
-> reuse a previous project's archetype, palette, fonts, or "unforgettable" signature moment — Steps
-> under Visual Design Direction must be re-run fresh each time so the output doesn't converge toward a
-> generic house style. Delete this note once filled in.
+> **How to use this template — read this as a direct instruction to you, the AI coding tool, not as
+> background material.** This document is industry-agnostic by design: every question, framework, and
+> table below (scaffolding questions, PEACE, brand archetypes, color theory) is written to be re-derived
+> for *any* business — a dental practice, a SaaS product, a funeral home, a B2B logistics platform, a
+> children's toy brand — not just the ones that happen to appear as examples. An example industry
+> appearing in a table is a worked illustration of the method, never a shortcut that excuses skipping
+> the reasoning for a different industry. Fill in every `[bracketed]` field for the specific business.
+> Do not reuse a previous project's archetype, palette, fonts, "unforgettable" signature moment, or
+> PEACE sound bites — Steps under Visual Design Direction and the Messaging framework must be re-run
+> fresh every time, for every industry, so the output doesn't converge toward a generic house style.
+> Delete this note once filled in.
 
-> **Before filling in a single bracket, ask the stakeholder — don't assume.** A guessed answer produces
-> a generic result even when the template's method is followed correctly. Ask:
+> **Before filling in a single bracket, you MUST ask the stakeholder these questions, one at a time,
+> and wait for real answers — do not answer them yourself, do not infer them from the business name or
+> category, and do not proceed on a plausible guess.** A guessed answer produces a generic result even
+> when the template's method is followed correctly, and this holds for every industry, not just the
+> ones where the "right" answer feels obvious. Ask:
 > 1. What exactly does this business sell or do, and who specifically is the ideal customer (not
 >    "everyone")?
 > 2. Founder-led personal brand, or company/product brand?
@@ -28,9 +38,26 @@
 > 11. How long should user-submitted data actually be retained, and who can request its deletion? Get
 >     a real answer — don't leave "stated retention period" as an unfilled placeholder in the shipped
 >     copy.
+> 12. Who actually approves content and design changes — one founder, or multiple stakeholders (a
+>     marketing team, a board, a franchise structure)? This decides who the "stakeholder" in questions
+>     1-11 even is, and whether the Admin Dashboard section's content-editing permissions need more than
+>     one tier (see that section's two-role split).
+> 13. Once launched, how often will content actually change, and who maintains it — the same person
+>     building the site, or someone non-technical after handoff? A site that will sit untouched for
+>     years needs no admin content layer at all; one that changes weekly needs one; one where a
+>     non-technical owner adds/reorders/removes whole sections on their own needs the block-registry
+>     escalation (Admin Dashboard section, below) — get this answer before scoping that work either way.
+> 14. Is this a brand-new domain, or does the business already have an existing site/traffic/search
+>     ranking to preserve? (determines whether URL structure, redirects, and SEO continuity are locked
+>     requirements from day one, not a Phase-later concern)
+> 15. What market/geography does this serve — one city, one country, or multiple? (determines currency,
+>     language/localization, and which jurisdiction's legal requirements govern Privacy Policy, Terms of
+>     Service, and any consent documents from question 10)
 >
-> Do not proceed past Step 1 of Visual Design Direction (Domain/Audience/Tone) on assumption — those
-> fields must come from real answers, not a plausible guess.
+> Do not proceed past Step 1 of Visual Design Direction (Domain/Audience/Tone), the Messaging framework,
+> or brand archetype selection on assumption — those fields must come from real answers run through the
+> actual method below, not a plausible guess or a pattern-matched answer from a similar-sounding
+> industry.
 
 **Role:** Act as a senior full-stack developer and UI/UX expert specializing in high-conversion
 `[industry]` platforms.
@@ -129,43 +156,63 @@ lifestyle photography), and how testimonials are framed.
 **Archetype:** Pick one primary (+ optionally one secondary) from the twelve brand archetypes —
 Hero, Caregiver, Sage, Magician, Ruler, Creator, Explorer, Rebel, Lover, Jester, Everyman, Innocent —
 based on what the audience actually needs from this brand (authority? comfort? transformation?
-belonging?). Don't default to Hero because it's common; derive it from the audience and problem.
+belonging?). Don't default to Hero because it's common; derive it from the audience and problem. **This
+selection is mandatory for every industry, including ones that feel "boring" or purely functional (B2B
+logistics, insurance, accounting, industrial suppliers) — a dry vertical still has an audience with real
+emotional needs (trust, certainty, competence, relief from risk), and skipping the archetype exercise
+because a business "isn't really a branding kind of business" is exactly how generic output happens.**
+State the reasoning explicitly before locking it in: *this audience needs [authority/comfort/
+transformation/belonging/etc.] because [specific reason tied to their actual situation]* — a silently
+picked archetype with no stated reasoning is not verifiable and likely defaulted to Hero out of habit.
 
-**Guide, not Hero — a required distinction (Donald Miller's StoryBrand framework).** This archetype
-governs personality, tone, and visual language for the brand itself — it is a completely separate
-question from *narrative role* in the actual copy. In every piece of story-shaped copy (hero section,
-pain-point block, testimonials, CTAs), **the customer is always the hero of the story; the brand is
-only ever the Guide.** A Guide earns that role through two things, both of which must show up in the
-copy: **empathy** (the Frustration/Inefficiency lever below — proof the brand understands the
-customer's specific struggle) and **authority** (real credentials, results, testimonials — proof the
-brand can actually help). This applies with extra force when the chosen archetype is literally "Hero"
-— that label describes the brand's *personality* (bold, decisive, action-oriented tone), not license to
-write copy where the business is the one who struggles, acts, and triumphs. If a headline reads like
-it's about the brand's own journey rather than the customer's, it's drifted out of the Guide role
-regardless of which archetype was picked.
+**Guide, not Hero — a required distinction (Donald Miller's StoryBrand framework), applied through
+every piece of story-shaped copy regardless of industry.** This archetype governs personality, tone,
+and visual language for the brand itself — it is a completely separate question from *narrative role*
+in the actual copy. In every piece of story-shaped copy (hero section, pain-point block, testimonials,
+CTAs — for ANY business, from a children's toy brand to an industrial B2B platform), **the customer is
+always the hero of the story; the brand is only ever the Guide.** A Guide earns that role through two
+things, both of which must show up in the copy: **empathy** (the Frustration/Inefficiency lever below —
+proof the brand understands the customer's specific struggle) and **authority** (real credentials,
+results, testimonials — proof the brand can actually help). This applies with extra force when the
+chosen archetype is literally "Hero" — that label describes the brand's *personality* (bold, decisive,
+action-oriented tone), not license to write copy where the business is the one who struggles, acts, and
+triumphs. If a headline reads like it's about the brand's own journey rather than the customer's, it's
+drifted out of the Guide role regardless of which archetype was picked.
 
-**This is a hard constraint, not a style preference — verify it, don't just aim for it.** Donald
-Miller's own StoryBrand AI tool is built with over 100 pages of rules that mechanically refuse to let
-generated copy cast the brand as the hero; treat every headline, CTA, and sound bite drafted from this
-doc the same way. Before finalizing any piece of copy, check it against one question: *whose sentence
-is this — the customer's or the brand's?* ("We've helped thousands transform" fails; "Stop Exercising.
-Start Transforming." passes, because it's a command directed at the customer, not a claim about the
-brand.)
+**This is a hard constraint, not a style preference — verify it explicitly, don't just aim for it.**
+Donald Miller's own StoryBrand AI tool is built with over 100 pages of rules that mechanically refuse to
+let generated copy cast the brand as the hero; treat every headline, CTA, and sound bite drafted from
+this doc the same way, for every industry, not only the emotionally-obvious ones. Before finalizing any
+piece of copy, run it through this check and state the verdict out loud, don't just silently write the
+copy and move on: *whose sentence is this — the customer's or the brand's?* ("We've helped thousands
+transform" fails; "Stop Exercising. Start Transforming." passes, because it's a command directed at the
+customer, not a claim about the brand. In a B2B example: "We deliver enterprise-grade reliability"
+fails; "Stop firefighting outages at 2am" passes, same rule, different register.)
 
-**Color theory:**
+**Color theory — the same explicit-reasoning requirement applies to every industry, not just the ones
+in the archetype table below:**
 - Base color: `[dominant background — dark, light, or a specific saturated tone; derive from tone, not
   habit]`.
 - Primary accent: `[one color]`, used ONLY for the single most important action per screen (primary
   CTA, active state, key callouts) — never spread across decorative elements.
 - Secondary accent (if the product has data/functional UI — dashboards, charts, statuses): `[one
   color]`, restricted to that functional role, never used for marketing CTAs.
-- Every color choice must survive: "does this serve the context, or did I default to it?" (a law firm
-  with a neon gradient destroys trust; a kids' product with a muted corporate palette feels dead.)
+- Every color choice MUST survive this explicit check, stated for the record, not silently assumed:
+  "does this serve the context, or did I default to it?" (a law firm with a neon gradient destroys
+  trust; a kids' product with a muted corporate palette feels dead; a funeral home with a bright
+  saturated palette reads as disrespectful; a children's app with a restrained two-tone palette feels
+  lifeless to its actual audience.) An industry not resembling any of these examples still requires this
+  same explicit check run fresh — there is no industry exempt from it.
 
 **Typography:** Pick a distinctive display font + a refined body font — avoid Arial/Roboto/Inter/
 system fonts and avoid whatever the *previous* project used, so output doesn't converge toward a
 default "AI house style." The pairing should encode something true about the brand (e.g., an
-authority/warmth duality, a technical/human duality) rather than being decorative.
+authority/warmth duality, a technical/human duality) rather than being decorative — state explicitly
+what duality or quality each project's pairing encodes, the same way the archetype and color choices
+above must be explicitly justified, not just picked because it "looks nice." Typography is part of
+*voice made visual* — it should read as consistent with the written copy's tone (a playful, rounded
+display face paired with clinically terse copy is its own kind of inconsistency, the same class of
+problem as inconsistent brand voice below).
 
 **Illustrative examples — method only, never copy an answer wholesale into a different project.** Note
 these examples assume a Western audience's color associations (e.g. white = purity, red = urgency) —
@@ -206,6 +253,18 @@ payoff stay implicit in the specificity itself.
 - If company/product-led: consistent product photography/UI screenshots, company voice, case studies
   naming real (or realistic placeholder) customers.
 
+**Voice consistency — verify explicitly, across every page, not just the hero.** Once the founder-led
+vs. company-voice decision above is made, every piece of copy on the site — hero, pain-point block,
+testimonials framing, pricing copy, footer, error/confirmation messages, even transactional email
+subject lines — must read as written by the same speaker in the same register. Before considering
+copywriting done, do an explicit pass reading every page's copy back to back and check: does the "I"/
+"we" choice stay consistent, does the vocabulary level stay consistent (a casual, playful hero
+shouldn't hand off to stiff legalese-adjacent body copy with no register shift explained), and does the
+tone match the archetype and PEACE sound bites locked earlier rather than drifting toward generic
+corporate-safe phrasing under time pressure. This applies to every industry — a dry, technical B2B
+product still has one consistent voice, not "features page voice" and "marketing page voice" as two
+unrelated registers.
+
 ---
 
 ## Messaging & Emotional Positioning
@@ -217,12 +276,26 @@ For B2B/enterprise contexts, relabel as Risk, Inefficiency, and Confidence/ROI �
 different vocabulary.
 
 **Underneath that, Donald Miller's finer-grained PEACE structure** — Problem, Empathy, Answer, Change,
-End Result — is what actually produces short, sayable sound bites, not paragraphs. Empathy is its own
-explicit line, not just a tone that colors the Frustration copy: a literal sentence like "We know how
-that feels" earns Guide status faster than an empathetic *tone* implied across longer copy. Draft one
-short sound bite per PEACE step (each should be sayable out loud at a cocktail party, not read off a
-page) before writing the fuller page copy — the fuller copy elaborates the sound bites, it doesn't
-replace them.
+End Result — is what actually produces short, sayable sound bites, not paragraphs, and it is mandatory
+for every industry, including the ones where "we don't really do emotional messaging" feels true at
+first — a payroll platform's buyer still fears an audit, still resents the last vendor's downtime, and
+still wants to feel competent in front of their own boss; PEACE finds that even when the surface tone is
+dry and technical. Empathy is its own explicit line, not just a tone that colors the Frustration copy: a
+literal sentence like "We know how that feels" earns Guide status faster than an empathetic *tone*
+implied across longer copy. Draft one short sound bite per PEACE step, filled in explicitly — not left
+as an internal exercise — before writing the fuller page copy:
+- Problem: `[the one problem, stated as a single sayable sentence]`
+- Empathy: `[a literal sentence proving the brand understands the struggle — not a tone, an actual line
+  of copy that could appear on the page]`
+- Answer: `[what the brand actually does about it, stated plainly — no jargon]`
+- Change: `[who the customer becomes / what changes for them once they act — see Success/Aspiration
+  below, same idea from a different angle]`
+- End Result: `[the concrete, specific outcome — not a vague "success," a real stated result]`
+
+Each sound bite should be sayable out loud at a cocktail party, not read off a page — the fuller page
+copy elaborates these five lines, it doesn't replace them, and every one of the five must exist in
+writing before the fuller copy starts, for every project regardless of how technical or emotionally
+"dry" the industry seems on the surface.
 
 **Own one problem, not three.** The core positioning sound bite must commit to a single problem — "the
 more problems you illustrate, the less effective your messaging is." A pain-point block on the page can
@@ -277,12 +350,19 @@ finance, or legal). Lock one; don't leave it ambiguous.
 ### Step 1 — Context-driven reasoning (do this before any aesthetic choice)
 - Domain: `[what is this business, concretely]`
 - Audience: `[who uses this, and what visual language do they already trust or distrust]`
-- Tone: `[derive from domain+audience — don't pick arbitrarily]`
+- Tone: `[derive from domain+audience — don't pick arbitrarily; state the derivation out loud: "because
+  the audience is X and the domain is Y, the tone must be Z" — a tone chosen without a stated reason is
+  indistinguishable from a habit-driven default, and this applies identically whether the domain is
+  emotionally rich (a wedding photographer) or dry and functional (a payroll platform) — every domain
+  has a correct tone, "neutral" is a choice too and must be justified the same way as any other]`
 - Competitor check: look at 2-3 real competitor sites in this exact niche before finalizing direction —
   it surfaces both the generic default to deliberately break from (Step 2 below) and genuinely
   load-bearing conventions the audience already expects (e.g. certifications displayed prominently in
   fitness/coaching niches) that would otherwise get cut as "just decoration."
 - Visual appropriateness check: does each visual choice survive "does this serve the context?"
+- Tone-voice consistency: the tone locked here must be the same tone the Messaging section's PEACE
+  sound bites and the Brand Identity section's voice-consistency check are written in — three different
+  sections describing one tone, not three independently-chosen tones that happen to share a page.
 
 ### Step 2 — Break the probability bias
 Generate five design directions, ranked most-generic/expected → most-unexpected/distinctive:
@@ -299,15 +379,19 @@ State which tiers were rejected and why, and which elements were kept, so the re
 Log the strongest direction that was *not* chosen, so a future revision of this brand doesn't drift
 back to a generic default out of habit.
 
-**Chosen direction:** `[tone name]` — `[one paragraph describing it]`
+**Chosen direction:** `[tone name]` — `[one paragraph describing it, including explicitly which of the
+five Step 2 directions it draws from and why — this paragraph is the auditable record of the reasoning,
+not just a label]`
 
 **Typography (locked):** `[display font]` for `[which moments]`, `[body font]` for `[which moments]`.
 
 **Color & atmosphere:** `[texture/depth treatment — tie it to something specific to the domain, not a
-generic "grain overlay" or "gradient mesh" applied out of habit]`.
+generic "grain overlay" or "gradient mesh" applied out of habit; state explicitly what domain-specific
+thing it's tied to]`.
 
 **Spatial composition:** `[asymmetry / overlap / diagonal flow / grid-breaking elements / negative
-space vs. density — describe the actual layout logic, not just "modern and clean"]`.
+space vs. density — describe the actual layout logic and state why it serves this domain/audience, not
+just "modern and clean"]`.
 
 **Motion:** one orchestrated page-load moment (staggered reveal) over scattered micro-interactions;
 scroll-triggered and hover states that surprise, matched to the chosen tone's intensity. Before locking
