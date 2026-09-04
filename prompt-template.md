@@ -326,7 +326,9 @@ lives at the CSS layer; framework conversion is mechanical, the design thinking 
 Review as a senior designer would: UX review (does the layout guide the eye, is hierarchy clear, are
 interactive elements discoverable), visual design review (composition, harmony, clear identity).
 Verify against the actual rendered output (screenshot or browser), not against what the code should
-theoretically produce. Iterate on real pixel values.
+theoretically produce. Iterate on real pixel values. Check at least one width in the 640-1024px tablet
+band, not just phone and desktop bookends — a layout can look correct at both extremes and still break
+specifically in between (Reliability Pattern #22).
 
 **Constraints:** `[framework/perf/accessibility requirements — e.g. Lighthouse ≥ 90 mobile, WCAG
 contrast, mobile-first]`.

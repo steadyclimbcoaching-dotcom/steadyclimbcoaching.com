@@ -417,14 +417,22 @@ management and video-integration status, not just read-only viewers:
 Gate this behind its own admin auth, separate from the Phase 3 client-portal login — the trainer and a
 client are different kinds of users and should never share a login surface.
 
-**Content management (added after Phase 1)**: `/admin/content` — a generic, schema-driven editor
-(`site_sections` table, `lib/adminSectionSchemas.ts`, `components/admin/content/SectionEditor.tsx`) for
-homepage copy, photos, section visibility/order, and pricing/session config, so the trainer can edit the
-site without a code deploy. Hardened 2026-09-03: saves are now validated server-side against a real
-per-section zod schema (generated from the same field schema the editor UI renders from) instead of
-accepting any JSON object, including the documented "exactly N items" constraints (Hero's 3 plan steps,
-Bio's 2 philosophy paragraphs) as real enforced limits, not just label text; the editor also gained a
-"Reset to default" action and an unsaved-changes navigation guard.
+**Content management (added after Phase 1)**: `/admin/content` — originally a generic, schema-driven
+editor over a fixed `site_sections` table (one row per section, keyed by name). Rebuilt 2026-09-04 on a
+generic block-instance model instead: a `page_blocks` table (`lib/db/schema.ts`) plus a block registry
+(`lib/blockRegistry.ts`) mapping each block type to its component, default content, and field schema —
+the homepage renders as an ordered list of block instances (`app/page.tsx`) rather than one fixed row
+per named section. This adds real content-composition freedom (reorder, hide, add, or remove a block
+instance) without a code deploy, gated by a two-role split: **client** (the day-to-day admin login) can
+edit content/visibility/reorder; **agency** (a second, separate login) can additionally add/remove block
+instances and switch a block's layout variant — enforced at both the UI and the API layer
+(`app/api/admin/blocks/**`), not just hidden in the UI. `pricing_config` is the one remaining config that
+stays in the old `site_sections` table (`lib/adminSectionSchemas.ts`, narrowed to just this one key) since
+it isn't page content. Full design rationale in
+`docs/superpowers/specs/2026-09-03-canvas-block-builder-design.md`; saves are validated server-side
+against a real per-block zod schema generated from the same field schema the editor UI renders from
+(including "exactly N items" constraints like Hero's 3 plan steps as real enforced limits, not just label
+text); the editor also has a "Reset to default" action and an unsaved-changes navigation guard.
 
 ---
 
