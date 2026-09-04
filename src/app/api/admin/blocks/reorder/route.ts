@@ -3,14 +3,14 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pageBlocks } from "@/lib/db/schema";
-import { isAuthorizedAdminRequest } from "@/lib/adminAuth";
+import { isAuthorizedAgencyRequest } from "@/lib/adminAuth";
 
 const bodySchema = z.object({ ids: z.array(z.number().int()).min(1) });
 
-// Reordering is available to both roles (client keeps day-to-day control
-// over content ordering) — only add/remove/variant-change are agency-only.
+// Content editing (including reordering) is agency-only — the client role
+// has no content-editing capability at all, in the UI or the API.
 export async function PATCH(req: NextRequest) {
-  if (!isAuthorizedAdminRequest(req)) {
+  if (!isAuthorizedAgencyRequest(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

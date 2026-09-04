@@ -3,7 +3,7 @@ import { z } from "zod";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { siteSections } from "@/lib/db/schema";
-import { isAuthorizedAdminRequest } from "@/lib/adminAuth";
+import { isAuthorizedAdminRequest, isAuthorizedAgencyRequest } from "@/lib/adminAuth";
 import { zodSchemaForPricingConfig } from "@/lib/adminSectionSchemas";
 
 const bodySchema = z.object({
@@ -12,18 +12,20 @@ const bodySchema = z.object({
   sortOrder: z.number().int().optional(),
 });
 
-// Upserts a section's content/visibility/order (site_sections). Admin-only
-// content editing is exactly what this exists for. `content`'s outer shape
-// is checked loosely by bodySchema above, then re-validated against the real
-// per-field schema for this specific key (lib/adminSectionSchemas.ts) below
-// — a malformed save (wrong type, or the wrong count for an "exactly N"
-// field like Hero's plan steps) is rejected here instead of reaching the DB
-// and silently breaking the public page render.
+// Upserts a section's content/visibility/order (site_sections) — in
+// practice just pricing_config now. Content editing is agency-only — the
+// client role has no content-editing capability at all, in the UI or the
+// API. `content`'s outer shape is checked loosely by bodySchema above, then
+// re-validated against the real per-field schema for this specific key
+// (lib/adminSectionSchemas.ts) below — a malformed save (wrong type, or the
+// wrong count for an "exactly N" field like Hero's plan steps) is rejected
+// here instead of reaching the DB and silently breaking the public page
+// render.
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ key: string }> },
 ) {
-  if (!isAuthorizedAdminRequest(req)) {
+  if (!isAuthorizedAgencyRequest(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 

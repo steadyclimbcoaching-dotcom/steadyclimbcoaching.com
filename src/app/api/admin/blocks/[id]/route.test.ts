@@ -20,7 +20,7 @@ beforeEach(async () => {
 });
 
 describe("PUT /api/admin/blocks/[id]", () => {
-  it("lets a client-role session edit content", async () => {
+  it("rejects a client-role session outright — content editing is agency-only", async () => {
     const [row] = await db
       .insert(pageBlocks)
       .values({ blockType: "hero", content: { headline: "old" }, sortOrder: 0 })
@@ -32,21 +32,26 @@ describe("PUT /api/admin/blocks/[id]", () => {
       }),
       { params: Promise.resolve({ id: String(row.id) }) },
     );
+    expect(res.status).toBe(401);
+    const [unchanged] = await db.select().from(pageBlocks).where(eq(pageBlocks.id, row.id));
+    expect((unchanged.content as { headline: string }).headline).toBe("old");
+  });
+
+  it("lets an agency-role session edit content", async () => {
+    const [row] = await db
+      .insert(pageBlocks)
+      .values({ blockType: "hero", content: { headline: "old" }, sortOrder: 0 })
+      .returning();
+    const { PUT } = await import("./route");
+    const res = await PUT(
+      requestWithRole("agency", "PUT", {
+        content: { headline: "new", ctaLabel: "Go", planSteps: ["a", "b", "c"] },
+      }),
+      { params: Promise.resolve({ id: String(row.id) }) },
+    );
     expect(res.status).toBe(200);
     const [updated] = await db.select().from(pageBlocks).where(eq(pageBlocks.id, row.id));
     expect((updated.content as { headline: string }).headline).toBe("new");
-  });
-
-  it("rejects a client-role session changing the variant", async () => {
-    const [row] = await db
-      .insert(pageBlocks)
-      .values({ blockType: "hero", content: {}, sortOrder: 0 })
-      .returning();
-    const { PUT } = await import("./route");
-    const res = await PUT(requestWithRole("client", "PUT", { variant: "compact" }), {
-      params: Promise.resolve({ id: String(row.id) }),
-    });
-    expect(res.status).toBe(403);
   });
 
   it("lets an agency-role session change the variant", async () => {
@@ -70,7 +75,7 @@ describe("PUT /api/admin/blocks/[id]", () => {
       .returning();
     const { PUT } = await import("./route");
     const res = await PUT(
-      requestWithRole("client", "PUT", {
+      requestWithRole("agency", "PUT", {
         content: { headline: "x", ctaLabel: "y", planSteps: ["only one"] },
       }),
       { params: Promise.resolve({ id: String(row.id) }) },
@@ -80,7 +85,7 @@ describe("PUT /api/admin/blocks/[id]", () => {
 
   it("returns 404 for a nonexistent id", async () => {
     const { PUT } = await import("./route");
-    const res = await PUT(requestWithRole("client", "PUT", { visible: false }), {
+    const res = await PUT(requestWithRole("agency", "PUT", { visible: false }), {
       params: Promise.resolve({ id: "999999" }),
     });
     expect(res.status).toBe(404);

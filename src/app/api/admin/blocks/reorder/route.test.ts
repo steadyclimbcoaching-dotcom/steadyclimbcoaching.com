@@ -11,7 +11,7 @@ beforeEach(async () => {
 });
 
 describe("PATCH /api/admin/blocks/reorder", () => {
-  it("lets a client-role session reorder blocks", async () => {
+  it("rejects a client-role session — content editing is agency-only", async () => {
     const inserted = await db
       .insert(pageBlocks)
       .values([
@@ -21,6 +21,30 @@ describe("PATCH /api/admin/blocks/reorder", () => {
       .returning();
 
     const token = createSessionToken("client");
+    const { PATCH } = await import("./route");
+    const res = await PATCH(
+      new NextRequest("http://localhost/api/admin/blocks/reorder", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", cookie: `${ADMIN_SESSION_COOKIE}=${token}` },
+        body: JSON.stringify({ ids: [inserted[1].id, inserted[0].id] }),
+      }),
+    );
+    expect(res.status).toBe(401);
+
+    const rows = await db.select().from(pageBlocks).orderBy(asc(pageBlocks.sortOrder));
+    expect(rows.map((r) => r.blockType)).toEqual(["hero", "pricing"]);
+  });
+
+  it("lets an agency-role session reorder blocks", async () => {
+    const inserted = await db
+      .insert(pageBlocks)
+      .values([
+        { blockType: "hero", content: {}, sortOrder: 0 },
+        { blockType: "pricing", content: {}, sortOrder: 1 },
+      ])
+      .returning();
+
+    const token = createSessionToken("agency");
     const { PATCH } = await import("./route");
     const res = await PATCH(
       new NextRequest("http://localhost/api/admin/blocks/reorder", {

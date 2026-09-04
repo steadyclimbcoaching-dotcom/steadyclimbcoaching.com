@@ -3,7 +3,7 @@ import { z } from "zod";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { pageBlocks } from "@/lib/db/schema";
-import { isAuthorizedAdminRequest, isAuthorizedAgencyRequest } from "@/lib/adminAuth";
+import { isAuthorizedAgencyRequest } from "@/lib/adminAuth";
 import { zodSchemaForBlock } from "@/lib/blockRegistry";
 
 const bodySchema = z.object({
@@ -12,14 +12,13 @@ const bodySchema = z.object({
   variant: z.string().nullable().optional(),
 });
 
-// Content and visibility are editable by both roles; changing the variant
-// is agency-only (it's a layout/design decision, not content) — see the
-// canvas-block-builder design doc's role split.
+// Content editing is agency-only — the client role has no content-editing
+// capability at all, in the UI or the API.
 export async function PUT(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!isAuthorizedAdminRequest(req)) {
+  if (!isAuthorizedAgencyRequest(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
 
@@ -34,10 +33,6 @@ export async function PUT(
     return NextResponse.json({ error: "invalid payload" }, { status: 400 });
   }
   const { content, visible, variant } = parsed.data;
-
-  if (variant !== undefined && !isAuthorizedAgencyRequest(req)) {
-    return NextResponse.json({ error: "agency role required to change variant" }, { status: 403 });
-  }
 
   const [existing] = await db.select().from(pageBlocks).where(eq(pageBlocks.id, idNum)).limit(1);
   if (!existing) {
