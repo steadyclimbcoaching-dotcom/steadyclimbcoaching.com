@@ -89,6 +89,23 @@ end with one locked stack, never a list of options):
 - Email: `[e.g. Resend as primary — only if the flow sends transactional email. If any core flow's only
   user-visible confirmation is an email, lock a fallback provider too (e.g. SendGrid) with real
   fallback-on-send-failure logic, not just "a key is configured" — see Reliability Patterns below]`
+- Additional communication channels — **each one is independently optional; lock in only the channels
+  this specific business's actual audience uses,** not a default set. A channel nobody checks is wasted
+  build scope and one more integration that can silently fail unnoticed:
+  - SMS/texting (customer-facing): `[e.g. Twilio — booking reminders, appointment confirmations, 2FA,
+    or a direct contact channel, if this audience responds to texts faster than email]`.
+  - Live chat (customer-facing): `[e.g. a hosted widget (Intercom/Crisp/Tawk.to) for human-staffed chat,
+    or a custom LLM-backed chatbot behind a serverless route if the business wants automated lead
+    capture/FAQ handling instead of a staffed inbox]`.
+  - WhatsApp (customer-facing): `[e.g. WhatsApp Business API via Meta — relevant when the target market
+    treats WhatsApp as the dominant messaging platform (common outside the US); budget real lead time
+    for Meta's business-verification process, it is not an instant signup like the others]`.
+  - Slack (internal-facing only — notifies the business owner/operator, not the customer): `[e.g. an
+    Incoming Webhook posting new-lead/new-booking alerts to the operator's own workspace — treat the
+    webhook URL as a secret, since anyone holding it can post into that channel]`.
+  If any of these becomes the *only* way a critical confirmation reaches someone (the same role email
+  plays in the Email entry above), it needs the same fallback-on-failure discipline as Email — Reliability
+  Pattern #2 applies to any single-channel notification path, not just email specifically.
 - Hosting: `[e.g. Vercel — preview deployment per PR as staging, production on main; each phase gate is
   confirmed against a preview URL, not local dev only]`
 - DNS/domain: `[e.g. Cloudflare, pointed at hosting provider]`
@@ -114,6 +131,16 @@ end with one locked stack, never a list of options):
   banner isn't otherwise required]`. List the actual conversion events to track — e.g. core-action
   started, core-action completed, form submitted, checkout started, checkout completed. "Converts
   visitors" is unverifiable without this.
+- Ad/marketing pixels — **optional, and a distinct category from Analytics above; only include the
+  platforms this business actually runs paid campaigns on:** `[e.g. Google Tag Manager as the single
+  container for a Google Ads conversion tag, Meta/Facebook Pixel, X (Twitter) Pixel, TikTok Pixel, or
+  any other ad platform's retargeting/conversion tag]`. These are not the same as the privacy-friendly
+  Analytics entry above and **do not inherit its "no consent banner needed" reasoning** — ad-platform
+  pixels are third-party tracking cookies, and depending on the target market from scaffolding question
+  15, may legally require an opt-in consent mechanism before they're allowed to fire at all (GDPR-style
+  jurisdictions: opt-in required; other markets may allow opt-out). Decide the actual legal requirement
+  for this business's real market before wiring any pixel to fire unconditionally on page load, and gate
+  it behind consent if required rather than assuming it's fine because Analytics was fine.
 
 ---
 
@@ -174,6 +201,29 @@ locked in):**
 - [ ] Google Meet: a Google Cloud project with the Calendar API enabled and an OAuth consent screen
   configured (Client ID, Client Secret) — the business owner completes a one-time consent flow after
   deploy; this can't be pre-generated, only the app credentials that enable it can be.
+
+**Additional communication channels (only the ones actually locked in above — most projects need none
+of these):**
+- [ ] SMS: `[e.g. Twilio]` account, a provisioned phone number, and API credentials.
+- [ ] Live chat: `[e.g. Intercom/Crisp/Tawk.to]` account + widget install key, or — if a custom LLM
+  chatbot instead — the same LLM API key/serverless-route setup as any other AI integration.
+- [ ] WhatsApp: WhatsApp Business API access via Meta Business Manager — start this signup early, the
+  business-verification step alone can take real calendar days, unlike the near-instant signups above.
+- [ ] Slack: an Incoming Webhook URL for the operator's own workspace channel (or a full Slack App if
+  two-way interaction is needed, not just outbound alerts) — this URL is a secret; anyone holding it can
+  post into that channel, treat it with the same care as an API key.
+
+**Ad/marketing pixels (only the ad platforms this business actually runs paid campaigns on — most
+projects need none of these either):**
+- [ ] Google Tag Manager container ID, and inside it, whichever tags are actually needed (Google Ads
+  conversion tag, etc.) — GTM as one container is usually cleaner than wiring each vendor's tag
+  separately.
+- [ ] Meta/Facebook Pixel ID (Meta Business Manager).
+- [ ] X (Twitter) Pixel ID (X Ads account).
+- [ ] TikTok Pixel ID (TikTok Ads Manager).
+- [ ] Confirmed, in writing from the stakeholder, which jurisdiction's consent rules apply (scaffolding
+  question 15) — this determines whether these pixels need to sit behind a real opt-in consent gate
+  before firing, not just a cookie notice banner that doesn't actually block them.
 
 **Self-generated secrets (no third-party signup — but still real, unique values, not left as a
 scaffolded placeholder):**
