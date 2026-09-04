@@ -577,8 +577,14 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
 ### Verify, not confirmed broken
 - [ ] `TRAINER_NOTIFICATION_EMAIL` in production is a masked secret — confirm in the Vercel dashboard
       that it's a real address, not the local `.env.local`'s literal `trainer@example.com` placeholder.
-- [ ] Re-run the computed-contrast check (Reliability Pattern #12) against any text/background color
-      introduced via the admin CMS since the original WCAG pass, not just the originally locked palette.
+- [x] **Contrast re-check (Reliability Pattern #12) against colors introduced via the admin CMS** —
+      closed 2026-09-04. Computed actual WCAG ratios (not eyeballed) for every new text/background pairing
+      introduced since the original pass: `text-red-400` (`#f87171`, new — not part of the original locked
+      token set) on plain base (7.16:1), on the notification-failure banner's 10%-tinted background
+      (6.43:1), and on its 4%-tinted section heading background (6.91:1); `--color-accent-data` (`#00f0ff`,
+      an existing locked token repurposed for admin KPI numbers) measured against its actual live
+      composited background via `getComputedStyle` (13.52:1). All comfortably pass AA (4.5:1 normal text,
+      3:1 large text) — no failures found.
 
 ---
 
