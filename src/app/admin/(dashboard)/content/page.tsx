@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getAllBlocks } from "@/lib/pageBlocks";
 import { BLOCK_REGISTRY } from "@/lib/blockRegistry";
 import { getCurrentAdminRole } from "@/lib/adminAuth";
@@ -9,6 +10,9 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminContentPage() {
   const [blocks, role] = await Promise.all([getAllBlocks(), getCurrentAdminRole()]);
+  // Content editing is agency-only — client role never reaches this section,
+  // by direct URL or otherwise.
+  if (role !== "agency") redirect("/admin");
 
   const listItems = blocks.map((b) => ({
     id: b.id,

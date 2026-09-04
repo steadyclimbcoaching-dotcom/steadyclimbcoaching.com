@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getBlockById } from "@/lib/pageBlocks";
 import { BLOCK_REGISTRY } from "@/lib/blockRegistry";
 import { getCurrentAdminRole } from "@/lib/adminAuth";
@@ -17,6 +17,9 @@ export default async function EditBlockPage({
   if (!Number.isInteger(idNum)) notFound();
 
   const [block, role] = await Promise.all([getBlockById(idNum), getCurrentAdminRole()]);
+  // Content editing is agency-only — client role never reaches this section,
+  // by direct URL or otherwise.
+  if (role !== "agency") redirect("/admin");
   if (!block) notFound();
 
   const def = BLOCK_REGISTRY[block.blockType];

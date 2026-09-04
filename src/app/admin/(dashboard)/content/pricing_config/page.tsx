@@ -1,11 +1,18 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getSectionContent } from "@/lib/sectionContent";
 import { PRICING_CONFIG_SCHEMA, DEFAULT_PRICING_CONFIG_CONTENT } from "@/lib/adminSectionSchemas";
+import { getCurrentAdminRole } from "@/lib/adminAuth";
 import SectionEditor from "@/components/admin/content/SectionEditor";
 
 export const dynamic = "force-dynamic";
 
 export default async function PricingConfigPage() {
+  const role = await getCurrentAdminRole();
+  // Content editing is agency-only — client role never reaches this section,
+  // by direct URL or otherwise.
+  if (role !== "agency") redirect("/admin");
+
   const { content } = await getSectionContent("pricing_config", DEFAULT_PRICING_CONFIG_CONTENT);
 
   return (

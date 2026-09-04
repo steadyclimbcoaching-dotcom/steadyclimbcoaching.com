@@ -6,6 +6,7 @@ import AcknowledgeFailureButton from "@/components/admin/AcknowledgeFailureButto
 import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
+import { getCurrentAdminRole } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
 
@@ -81,6 +82,7 @@ export default async function AdminDashboardPage({
     googleConnected,
     googleClientConfigured,
     failedNotifications,
+    role,
   ] = await Promise.all([
     getRecentQuestionnaires(),
     getFunnelCounts(),
@@ -88,6 +90,7 @@ export default async function AdminDashboardPage({
     isGoogleMeetConfigured(),
     Promise.resolve(isGoogleOAuthClientConfigured()),
     getUnacknowledgedNotificationFailures(),
+    getCurrentAdminRole(),
   ]);
   const zoomConfigured = isZoomConfigured();
   const { google: googleParam } = await searchParams;
@@ -140,16 +143,19 @@ export default async function AdminDashboardPage({
       )}
 
       {/* Homepage content — text/visibility/order for every marketing
-          section, plus pricing/session config (all admin-editable per the
-          approved plan). */}
-      <section className="admin-card mt-12 flex items-center justify-between p-5">
-        <h2 className="font-display text-xl font-bold text-text-primary">
-          Homepage content
-        </h2>
-        <Link href="/admin/content" className="admin-btn-secondary px-4 py-2 font-body text-sm">
-          Manage content →
-        </Link>
-      </section>
+          section, plus pricing/session config. Agency-only: content
+          editing is a structural/design surface reserved for the agency
+          role, not the client's day-to-day admin. */}
+      {role === "agency" && (
+        <section className="admin-card mt-12 flex items-center justify-between p-5">
+          <h2 className="font-display text-xl font-bold text-text-primary">
+            Homepage content
+          </h2>
+          <Link href="/admin/content" className="admin-btn-secondary px-4 py-2 font-body text-sm">
+            Manage content →
+          </Link>
+        </section>
+      )}
 
       {/* Booking calendar management — availability rules + video
           integrations (self-built calendar, replaces Calendly). */}

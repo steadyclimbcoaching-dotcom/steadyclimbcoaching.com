@@ -51,14 +51,23 @@ test.describe("admin block builder", () => {
     await expect(firstRow.getByRole("button", { name: "Show" })).toBeVisible();
   });
 
-  test("client role sees no add/remove/variant controls", async ({ page }) => {
+  test("client role cannot reach content editing at all", async ({ page }) => {
     await page.goto("/admin/login");
     await page.getByPlaceholder("Password").fill(process.env.E2E_CLIENT_PASSWORD!);
     await page.getByRole("button", { name: "Sign in" }).click();
     await page.waitForURL("**/admin");
 
+    // No nav link into the section at all.
+    await expect(page.getByRole("link", { name: "Content" })).toHaveCount(0);
+    // No card/link on the dashboard either.
+    await expect(page.getByRole("link", { name: "Manage content →" })).toHaveCount(0);
+
+    // Direct URL access redirects away rather than rendering anything.
     await page.goto("/admin/content");
+    await page.waitForURL("**/admin");
     await expect(page.getByRole("button", { name: "+ Add block" })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Remove" })).toHaveCount(0);
+
+    await page.goto("/admin/content/pricing_config");
+    await page.waitForURL("**/admin");
   });
 });
