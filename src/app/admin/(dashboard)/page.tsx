@@ -162,10 +162,10 @@ export default async function AdminDashboardPage({
             Manage availability →
           </Link>
         </div>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="border border-text-muted/15 p-4">
             <p className="font-display text-sm font-bold text-text-primary">Zoom</p>
-            <p className="mt-1 font-body text-sm text-text-muted">
+            <p className="mt-1 font-body text-sm break-words text-text-muted">
               {zoomConfigured
                 ? "Connected via Server-to-Server OAuth."
                 : "Not configured — set ZOOM_ACCOUNT_ID/ZOOM_CLIENT_ID/ZOOM_CLIENT_SECRET."}
@@ -173,7 +173,7 @@ export default async function AdminDashboardPage({
           </div>
           <div className="border border-text-muted/15 p-4">
             <p className="font-display text-sm font-bold text-text-primary">Google Meet</p>
-            <p className="mt-1 font-body text-sm text-text-muted">
+            <p className="mt-1 font-body text-sm break-words text-text-muted">
               {googleConnected
                 ? "Connected."
                 : googleClientConfigured

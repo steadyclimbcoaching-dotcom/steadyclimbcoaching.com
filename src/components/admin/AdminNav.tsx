@@ -15,7 +15,7 @@ export default function AdminNav() {
 
   return (
     <nav className="border-b border-text-muted/15">
-      <div className="mx-auto flex max-w-5xl items-center justify-between px-6">
+      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 overflow-x-auto px-6">
         <div className="flex items-center gap-8">
           <span className="py-4 font-display text-sm font-bold tracking-wide text-text-muted">
             RP <span className="text-accent">/</span> Admin
