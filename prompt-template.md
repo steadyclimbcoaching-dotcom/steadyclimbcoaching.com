@@ -117,6 +117,88 @@ end with one locked stack, never a list of options):
 
 ---
 
+## Accounts & Credentials Checklist (get these before or during Phase 1, not discovered mid-build)
+
+Every item below maps to a Locked Tech Decision above — include only the ones that entry actually
+locked in; delete the rest. Two different kinds of item, don't conflate them: **third-party accounts**
+(the stakeholder or you must sign up / already have access — an AI coding tool cannot create these on
+its own) vs. **self-generated secrets** (random values the build itself produces — no external signup,
+but still must be real, unique, non-placeholder values before anything reaches production, per
+Reliability Pattern #14's deployment checklist).
+
+**Hosting & source control (needed for every project):**
+- [ ] Git hosting (GitHub/GitLab/etc.) — a real repo, not building unversioned.
+- [ ] Hosting platform account (`[e.g. Vercel]`) — CLI authenticated, project created and linked to the
+  git repo so pushes to the production branch auto-deploy (verify this actually works with a real
+  trigger deploy before relying on it, per Reliability Pattern #14).
+- [ ] Domain registrar/DNS provider access (`[e.g. Cloudflare, or wherever the domain was purchased]`)
+  — even if the domain isn't purchased yet, know who will own it and who has DNS access, since pointing
+  it at the hosting platform is a real launch-blocking step, not an afterthought (see this project's own
+  Open Items: `richardparkes.com not yet purchased; production is still on the *.vercel.app subdomain`
+  is exactly this gap, tracked and still open as of this writing).
+
+**Database (only if the Locked Tech Decisions' Database entry is filled in):**
+- [ ] A managed Postgres (or chosen DB) provider account (`[e.g. Neon, via the hosting platform's
+  marketplace integration for automatic env-var provisioning]`).
+- [ ] Local dev database (`[e.g. Docker Postgres]`) — running before any schema/migration work starts,
+  and kept in sync with production via the same migration tool run against all three targets (local
+  dev, local test, production — Reliability Pattern #21).
+
+**Transactional email (only if any core flow's user-visible confirmation is an email):**
+- [ ] Primary provider account + API key (`[e.g. Resend]`), with a verified sending domain — an
+  unverified domain silently degrades deliverability even when the API call itself succeeds.
+- [ ] Fallback provider account + API key (`[e.g. SendGrid]`) — required, not optional, per the Locked
+  Tech Decisions' Email entry; a single-provider setup has no real fallback when the primary silently
+  starts failing (Reliability Pattern #2).
+
+**Payments (only if Phase 2 applies):**
+- [ ] Payment processor account (`[e.g. Stripe]`) — test-mode keys for development, live-mode keys
+  swapped in only right before real launch (this project's own Open Items list still has "Stripe keys
+  are still test-mode only" as an unclosed blocking item — a real example of how easy this is to leave
+  unresolved).
+- [ ] Webhook endpoint registered against the *real deployed URL* (not `localhost`), producing a
+  real signing secret — a webhook secret generated against a dev/preview URL will not validate events
+  sent to the production endpoint; re-register after the domain goes live (Reliability Pattern #14).
+
+**Bot/spam protection (any form that writes to a DB or sends email):**
+- [ ] Provider account (`[e.g. Cloudflare Turnstile]`) with a real widget provisioned for the actual
+  production domain — the documented "always pass" test key looks identical to a working real key in
+  casual testing and has shipped to production undetected before (Reliability Pattern #15); confirm the
+  live site-key value directly (`vercel env pull --environment=production` or equivalent), don't just
+  confirm *a* value is set.
+
+**Video-call tooling (only if the core service is delivered remotely and video-call integration was
+locked in):**
+- [ ] Zoom: a Marketplace app with Server-to-Server OAuth credentials (Account ID, Client ID, Client
+  Secret) — one account-level app, no per-user consent flow.
+- [ ] Google Meet: a Google Cloud project with the Calendar API enabled and an OAuth consent screen
+  configured (Client ID, Client Secret) — the business owner completes a one-time consent flow after
+  deploy; this can't be pre-generated, only the app credentials that enable it can be.
+
+**Self-generated secrets (no third-party signup — but still real, unique values, not left as a
+scaffolded placeholder):**
+- [ ] Session/auth signing secret(s) — random, unique per environment (dev/test/production each get
+  their own, never share one across environments).
+- [ ] Any internal signing secret the build introduces (a cron job's bearer secret, a signed-link
+  secret for emailed action links, etc.) — same rule, random and unique per environment.
+- [ ] Every bcrypt (or other `$`-delimited) hash placed in a `.env` file must have its `$` escaped as
+  `\$` — an easy-to-miss step that silently corrupts the hash in some loaders (Reliability Pattern #4).
+
+**Content & legal inputs (cross-references Content Dependencies, below, and scaffolding questions 10-11,
+15 above)** — not credentials, but block launch exactly the same way if missing: real photography, real
+testimonials/case studies, real pricing, a real business address/contact for legal pages, and answers to
+which consent/disclosure documents this specific industry requires.
+
+**A note on environment variables, since this is where most of the above actually lands:** local
+`.env.local`/`.env.test` files are gitignored and never travel with a git merge, including across a
+worktree (Reliability Pattern #23) — after any merge that introduces a new required env var, explicitly
+reconcile it into every working directory that needs it, not just the one it was developed in. Pull
+real production values with the hosting platform's own CLI rather than re-typing them by hand, and
+inspect the raw pulled file for corruption (a stray `\n` suffix, a mangled `$`-containing secret) before
+trusting it (Reliability Patterns #4, #11).
+
+---
+
 ## Content Dependencies (blocking — cannot be fabricated by an AI coding tool)
 
 List what must be supplied by the business before Phase 1 can ship to production — these are content
