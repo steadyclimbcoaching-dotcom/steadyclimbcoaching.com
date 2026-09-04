@@ -35,6 +35,7 @@ export default defineConfig({
       // Nothing here is hardcoded in this tracked file.
       DATABASE_URL: process.env.DATABASE_URL!,
       ADMIN_PASSWORD_HASH: process.env.ADMIN_PASSWORD_HASH!,
+      AGENCY_PASSWORD_HASH: process.env.AGENCY_PASSWORD_HASH!,
       ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET!,
       BOOKING_LINK_SECRET: process.env.BOOKING_LINK_SECRET!,
       CRON_SECRET: process.env.CRON_SECRET!,
