@@ -1,6 +1,30 @@
 import { config } from "dotenv";
 import postgres from "postgres";
 import { startFakeSendgrid } from "./fakeSendgrid";
+import {
+  DEFAULT_HERO_CONTENT,
+  DEFAULT_PAIN_POINT_CONTENT,
+  DEFAULT_GALLERY_CONTENT,
+  DEFAULT_TESTIMONIALS_CONTENT,
+  DEFAULT_ROI_CALCULATOR_CONTENT,
+  DEFAULT_BIO_CONTENT,
+  DEFAULT_BOOKING_CONTENT,
+  DEFAULT_PRICING_CONTENT,
+} from "../src/lib/sectionDefaults"; // relative, not "@/" — guaranteed to
+// resolve regardless of whether Playwright's globalSetup transform honors
+// tsconfig path aliases; sectionDefaults.ts has zero imports of its own,
+// so this is safe regardless.
+
+const DEFAULT_BLOCKS: { blockType: string; content: unknown }[] = [
+  { blockType: "hero", content: DEFAULT_HERO_CONTENT },
+  { blockType: "pain_point", content: DEFAULT_PAIN_POINT_CONTENT },
+  { blockType: "gallery", content: DEFAULT_GALLERY_CONTENT },
+  { blockType: "testimonials", content: DEFAULT_TESTIMONIALS_CONTENT },
+  { blockType: "roi_calculator", content: DEFAULT_ROI_CALCULATOR_CONTENT },
+  { blockType: "bio", content: DEFAULT_BIO_CONTENT },
+  { blockType: "booking", content: DEFAULT_BOOKING_CONTENT },
+  { blockType: "pricing", content: DEFAULT_PRICING_CONTENT },
+];
 
 // Seeds richardparkes_test with an always-open availability window (every
 // day, all day) so the discovery-call flow always has a real slot to offer,
@@ -20,6 +44,7 @@ export default async function globalSetup() {
         availability_rules,
         blocked_dates,
         site_sections,
+        page_blocks,
         notification_failures
       RESTART IDENTITY CASCADE
     `;
@@ -27,6 +52,12 @@ export default async function globalSetup() {
       await sql`
         INSERT INTO availability_rules (day_of_week, start_minutes, end_minutes, active)
         VALUES (${dayOfWeek}, 0, ${24 * 60}, true)
+      `;
+    }
+    for (const [index, block] of DEFAULT_BLOCKS.entries()) {
+      await sql`
+        INSERT INTO page_blocks (block_type, content, sort_order)
+        VALUES (${block.blockType}, ${JSON.stringify(block.content)}, ${index})
       `;
     }
   } finally {

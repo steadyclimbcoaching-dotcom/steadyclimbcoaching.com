@@ -16,6 +16,7 @@ export async function truncateTestTables() {
       availability_rules,
       blocked_dates,
       site_sections,
+      page_blocks,
       notification_failures
     RESTART IDENTITY CASCADE
   `);
