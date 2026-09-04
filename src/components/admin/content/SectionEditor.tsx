@@ -393,7 +393,7 @@ function ImageFieldEditor({
           if (file) handleFile(file);
           e.target.value = "";
         }}
-        className="mt-3 font-body text-sm text-text-secondary"
+        className="mt-3 cursor-pointer font-body text-sm text-text-secondary file:mr-3 file:cursor-pointer file:rounded-sm file:border file:border-text-muted/45 file:bg-transparent file:px-3 file:py-1.5 file:font-body file:text-sm file:text-text-secondary file:transition-colors hover:file:border-text-primary hover:file:text-text-primary disabled:cursor-not-allowed disabled:opacity-60 disabled:file:cursor-not-allowed"
       />
       {uploading && <p className="mt-1 font-body text-xs text-text-muted">Uploading…</p>}
       {error && <p className="mt-1 font-body text-xs text-red-400">{error}</p>}
