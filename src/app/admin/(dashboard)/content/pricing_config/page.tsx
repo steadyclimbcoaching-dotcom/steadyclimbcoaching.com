@@ -1,21 +1,12 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getSectionContent } from "@/lib/sectionContent";
-import { SECTION_SCHEMAS, DEFAULT_CONTENT_BY_KEY, SECTION_LABELS } from "@/lib/adminSectionSchemas";
+import { PRICING_CONFIG_SCHEMA, DEFAULT_PRICING_CONFIG_CONTENT } from "@/lib/adminSectionSchemas";
 import SectionEditor from "@/components/admin/content/SectionEditor";
 
 export const dynamic = "force-dynamic";
 
-export default async function EditSectionPage({
-  params,
-}: {
-  params: Promise<{ key: string }>;
-}) {
-  const { key } = await params;
-  const schema = SECTION_SCHEMAS[key];
-  if (!schema) notFound();
-
-  const { content } = await getSectionContent(key, DEFAULT_CONTENT_BY_KEY[key]);
+export default async function PricingConfigPage() {
+  const { content } = await getSectionContent("pricing_config", DEFAULT_PRICING_CONFIG_CONTENT);
 
   return (
     <div className="mx-auto max-w-2xl px-6 py-16">
@@ -24,11 +15,17 @@ export default async function EditSectionPage({
       </Link>
 
       <h1 className="mt-4 font-display text-3xl font-extrabold text-text-primary">
-        {SECTION_LABELS[key] ?? key}
+        Pricing &amp; Session Config
       </h1>
 
       <div className="admin-card mt-8 p-6">
-        <SectionEditor sectionKey={key} schema={schema} initialContent={content as Record<string, unknown>} />
+        <SectionEditor
+          sectionKey="pricing_config"
+          schema={PRICING_CONFIG_SCHEMA}
+          initialContent={content as unknown as Record<string, unknown>}
+          defaultContent={DEFAULT_PRICING_CONFIG_CONTENT}
+          isAgency={false}
+        />
       </div>
     </div>
   );

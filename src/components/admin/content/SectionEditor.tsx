@@ -2,27 +2,44 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
-import { DEFAULT_CONTENT_BY_KEY, type FieldSchema } from "@/lib/adminSectionSchemas";
+import type { FieldSchema } from "@/lib/fieldSchema";
 
 type ObjectRecord = Record<string, unknown>;
 
-// Generic, schema-driven form for editing one site_sections row — one
-// component instead of nine bespoke editors, since every section's fields
-// reduce to the same handful of input shapes.
+// Generic, schema-driven form for editing one block instance (or the one
+// remaining non-block config, pricing_config) — one component instead of a
+// bespoke editor per type, since every type's fields reduce to the same
+// handful of input shapes. Saves via /api/admin/blocks/[blockId] for block
+// instances, or /api/admin/sections/[sectionKey] for pricing_config —
+// exactly one of the two ids is passed by the caller.
 export default function SectionEditor({
+  blockId,
   sectionKey,
   schema,
   initialContent,
+  defaultContent,
+  variants,
+  currentVariant = null,
+  isAgency = false,
 }: {
-  sectionKey: string;
+  blockId?: number;
+  sectionKey?: string;
   schema: FieldSchema[];
   initialContent: ObjectRecord;
+  defaultContent: unknown;
+  variants?: { key: string; label: string }[];
+  currentVariant?: string | null;
+  isAgency?: boolean;
 }) {
+  const endpoint = blockId !== undefined ? `/api/admin/blocks/${blockId}` : `/api/admin/sections/${sectionKey}`;
+
   const [values, setValues] = useState<ObjectRecord>(initialContent);
   const [savedSnapshot, setSavedSnapshot] = useState<ObjectRecord>(initialContent);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [variant, setVariant] = useState(currentVariant);
+  const [variantSaving, setVariantSaving] = useState(false);
 
   const isDirty = JSON.stringify(values) !== JSON.stringify(savedSnapshot);
 
@@ -43,9 +60,7 @@ export default function SectionEditor({
   }
 
   function resetToDefault() {
-    const fallback = DEFAULT_CONTENT_BY_KEY[sectionKey];
-    if (!fallback) return;
-    setValues(structuredClone(fallback) as ObjectRecord);
+    setValues(structuredClone(defaultContent) as ObjectRecord);
     setSaved(false);
   }
 
@@ -54,7 +69,7 @@ export default function SectionEditor({
     setSaving(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/sections/${sectionKey}`, {
+      const res = await fetch(endpoint, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: values }),
@@ -73,8 +88,41 @@ export default function SectionEditor({
     }
   }
 
+  async function changeVariant(newVariant: string) {
+    setVariantSaving(true);
+    setError(null);
+    const previous = variant;
+    setVariant(newVariant);
+    const res = await fetch(endpoint, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ variant: newVariant }),
+    });
+    setVariantSaving(false);
+    if (!res.ok) {
+      setVariant(previous);
+      setError("Failed to change the layout variant — please try again.");
+    }
+  }
+
   return (
     <form onSubmit={save} className="flex flex-col gap-8">
+      {variants && variants.length > 0 && isAgency && (
+        <label className="flex flex-col gap-2 font-body text-sm text-text-secondary">
+          Layout variant
+          <select
+            className="input"
+            value={variant ?? ""}
+            disabled={variantSaving}
+            onChange={(e) => changeVariant(e.target.value)}
+          >
+            {variants.map((v) => (
+              <option key={v.key} value={v.key}>{v.label}</option>
+            ))}
+          </select>
+        </label>
+      )}
+
       {schema.map((field) => (
         <FieldEditor
           key={field.key}
@@ -95,15 +143,9 @@ export default function SectionEditor({
         >
           {saving ? "Saving…" : "Save"}
         </button>
-        {Boolean(DEFAULT_CONTENT_BY_KEY[sectionKey]) && (
-          <button
-            type="button"
-            onClick={resetToDefault}
-            className="admin-btn-secondary px-4 py-2 font-body text-sm"
-          >
-            Reset to default
-          </button>
-        )}
+        <button type="button" onClick={resetToDefault} className="admin-btn-secondary px-4 py-2 font-body text-sm">
+          Reset to default
+        </button>
       </div>
     </form>
   );

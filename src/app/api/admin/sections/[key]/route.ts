@@ -4,7 +4,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { siteSections } from "@/lib/db/schema";
 import { isAuthorizedAdminRequest } from "@/lib/adminAuth";
-import { zodSchemaForSection } from "@/lib/adminSectionSchemas";
+import { zodSchemaForPricingConfig } from "@/lib/adminSectionSchemas";
 
 const bodySchema = z.object({
   content: z.record(z.string(), z.unknown()).optional(),
@@ -35,7 +35,7 @@ export async function PUT(
   const { content, visible, sortOrder } = parsed.data;
 
   if (content !== undefined) {
-    const sectionSchema = zodSchemaForSection(key);
+    const sectionSchema = key === "pricing_config" ? zodSchemaForPricingConfig() : null;
     if (sectionSchema) {
       const contentParsed = sectionSchema.safeParse(content);
       if (!contentParsed.success) {
