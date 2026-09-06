@@ -49,7 +49,11 @@
 >     escalation (Admin Dashboard section, below) — get this answer before scoping that work either way.
 > 14. Is this a brand-new domain, or does the business already have an existing site/traffic/search
 >     ranking to preserve? (determines whether URL structure, redirects, and SEO continuity are locked
->     requirements from day one, not a Phase-later concern)
+>     requirements from day one, not a Phase-later concern) If the business has multiple locations,
+>     confirm which one this build is actually for and check the existing site yourself rather than
+>     assuming — a real build found the location in question listed as "Coming Soon" on the business's
+>     own live site while a different location was the one actually operating, discovered only by
+>     fetching the real site instead of trusting the scaffolding answer at face value.
 > 15. What market/geography does this serve — one city, one country, or multiple? (determines currency,
 >     language/localization, and which jurisdiction's legal requirements govern Privacy Policy, Terms of
 >     Service, and any consent documents from question 10)
@@ -83,6 +87,26 @@ end with one locked stack, never a list of options):
 - Framework: `[e.g. Next.js App Router]`
 - Styling: `[e.g. Tailwind CSS]`
 - Animation: `[e.g. GSAP + ScrollTrigger, or CSS-only, or Motion for React]`
+- UI components: **split by role, not one blanket library.** Interaction chrome — dialogs, dropdowns,
+  comboboxes, tooltips, accordions, toast notifications, form-field wiring — use an accessible
+  headless/primitive library (Radix, via shadcn/ui, or Headless UI) for the parts that are hard to get
+  right by hand (focus trapping, keyboard nav, ARIA) and aren't where brand differentiation lives anyway.
+  Never ship its default visual skin as-is: restyle to the project's own locked design tokens (the same
+  CSS-variable tokens already driving color/spacing everywhere else) before it ships — that restyle is
+  cheap specifically because those tokens already exist, not a redesign. Brand-expression surfaces (hero,
+  the Visual Design Direction's "one unforgettable thing," any custom decorative motif) stay fully
+  bespoke — no component library, by design; that's exactly what the ranked-five-directions process in
+  Visual Design Direction (below) exists to produce, and no generic library was ever going to produce it.
+  Decide per component, not per project: "is this chrome, or is this the brand?" Defaulting an entire
+  project to one library's out-of-the-box look makes that library's personality the site's personality,
+  in place of the one Visual Design Direction actually chose.
+- Icons: same split as UI components. Functional/generic icons (chevrons, close buttons, nav toggles,
+  form icons — where meaning matters more than exact rendering) use a component icon library (Lucide,
+  Heroicons, Phosphor, Tabler, Iconoir) via npm, not hand-pasted inline SVGs — add `aria-hidden="true"`
+  to decorative icons and `aria-label` to functional icons with no visible text. Brand-specific icons (an
+  exact-brand-color social media mark, a custom decorative motif unique to this business's identity) stay
+  hand-built SVGs — an icon library was never going to have the exact gradient a brand's Instagram mark
+  needs, or a motif invented specifically for this one site.
 - Database: `[e.g. PostgreSQL via Prisma/Drizzle — only if the project needs persistence]`
 - Auth: `[only if there's an authenticated area — e.g. NextAuth/Auth.js]`
 - Payments: `[only if transactional — e.g. Stripe Checkout + Billing Portal, no raw card fields]`
@@ -124,9 +148,27 @@ end with one locked stack, never a list of options):
   flow, or booking data must join against another table no export/webhook exposes cleanly). If
   self-built: store recurring availability separately from concrete bookings, convert to UTC at read
   time (never store the business owner's local time as if it were UTC), and enforce the double-booking
-  guard at the database layer (a partial unique index on the scheduled-start column, active only while a
-  booking is in a live state) — app-level-only race checking is not sufficient under concurrent
-  requests.
+  guard at the database layer. **If every bookable item shares one fixed duration, a partial unique
+  index on the scheduled-start column (active only while a booking is in a live state) is enough. The
+  moment two bookable items can have different durations — a 60-minute facial and a 75-minute massage
+  sharing one private suite, say — that same index stops working**, because two bookings with different
+  start times can still overlap in the room; use a Postgres exclusion constraint on the actual time
+  range instead (`EXCLUDE USING gist (tstzrange(scheduled_start, scheduled_end) WITH &&) WHERE (status
+  IN (...))`, `btree_gist` extension required — see Reliability Pattern #26). App-level-only race
+  checking is not sufficient under concurrent requests either way. Also decide up front how a
+  variable/range-priced service (`"$95–$150, final price set at consultation"`) fits the booking flow —
+  the fixed-price-per-item model most booking flows assume has no natural slot for "starting at" pricing;
+  either resolve it to a real minimum-price bookable item (labeled as a starting price, not the final
+  one) or keep it off the direct-booking path entirely and route it through a contact/consultation step
+  instead. Don't leave it ambiguous — a stakeholder-supplied price *range* reaching the code as if it
+  were a fixed deposit amount is exactly the kind of gap that surfaces mid-build, not at design time.
+  If self-built, remember that a third-party scheduler's real value isn't just the booking UI — it's
+  that the business owner can change their own hours and add a holiday closure without calling a
+  developer. A self-built calendar has to earn that same ground: recurring availability needs an
+  admin-editable UI, not just a one-time seed script, and needs a way to express a one-off date-specific
+  closure (a holiday, vacation, a renovation day) layered on top of the recurring weekly pattern — the
+  two are genuinely different problems (Reliability Pattern #35), and a build that only handles the
+  recurring pattern still leaves the owner needing a developer the moment they close for a week.
 - Analytics: `[e.g. Vercel Web Analytics, Plausible — pick a privacy-friendly option if a consent
   banner isn't otherwise required]`. List the actual conversion events to track — e.g. core-action
   started, core-action completed, form submitted, checkout started, checkout completed. "Converts
@@ -267,13 +309,33 @@ alt text, obviously-fake stat values) but nothing placeholder may reach producti
    experience") — never invent these even as a "placeholder" that reads as real; either get the real
    number or use visibly-fake placeholder styling until it's supplied.
 3. **Professional credentials, certifications, testimonials attributed to a real or implied real
-   person** — hard stop, no exceptions, no "just for now" version. This is the one category with real
-   legal/professional exposure (truth-in-advertising, professional-licensing bodies, defamation-adjacent
-   risk if a fabricated quote is later found), not just a content-quality issue.
+   person** — hard stop, no exceptions, no "just for now" version, *from your own inference*. This is
+   the one category with real legal/professional exposure (truth-in-advertising, professional-licensing
+   bodies, defamation-adjacent risk if a fabricated quote is later found), not just a content-quality
+   issue. This is a hard stop against *you* deciding it's fine — it is not a hard stop against the actual
+   stakeholder (the person from scaffolding question 12 who approves content) making that call for their
+   own business after you've named the risk plainly. If the stakeholder explicitly asks for fabricated
+   testimonials, don't quietly comply and don't quietly refuse — state the specific exposure (truth-in-
+   advertising, defamation-adjacent risk if it surfaces later) and let them decide with that in view. If
+   they confirm, proceed; it's their business and their risk to accept, not yours to override on their
+   behalf.
 Before writing any homepage copy, sort each claim into one of these three tiers rather than asking
 once "is this okay to write" — an AI coding tool defaulting to the strictest tier for everything
 produces flat, hedge-everything copy; defaulting to the loosest tier for everything is how tier-3 claims
 slip through unnoticed.
+
+**Sourced photography needs its own screening pass, separate from the tiers above** — those are about
+claims *you'd write*, not risks hiding in images the stakeholder hands you. Before using any supplied or
+sourced photo, check for: a competing business's name or logo visible in the shot (common in stock
+"product mockup" photography); a real, identifiable person's name printed or visible anywhere in frame
+(a name tag, a monogram) — using it implies that specific real person is affiliated with this business,
+which is its own false-affiliation risk even when the photo is otherwise perfectly fine; a clinical or
+professional procedure the business doesn't actually offer (a medical-looking treatment shot is not
+"generic spa content" if the business isn't licensed for it); and another real, identifiable business's
+own storefront or interior (a stock photo can still be a specific real place, not just an anonymous
+generic "spa lounge"). None of this is about photo quality — it's about a photo silently carrying a
+factual claim ("this happens here," "this person works here," "this is our space") the business never
+made.
 
 ---
 
@@ -559,6 +621,9 @@ contrast, mobile-first]`.
   primary action is]`.
 - Trust content: `[testimonials / case studies / before-after proof / reviews — whatever fits]`,
   curated across the three emotional levers.
+- Site navigation: every section reachable, and the primary CTA reachable again, without relying on a
+  visitor scrolling back up by hand — even on a single-page, anchor-scroll design (Reliability Pattern
+  #34). Not optional, and not satisfied implicitly by the page just existing.
 - **Acceptance criteria:** `[Lighthouse target, core flow completable end-to-end on mobile, brand
   voice consistent throughout]`.
 
@@ -602,6 +667,13 @@ covers:
   server-side check (e.g. "accept any JSON object") lets a save silently violate the UI's own documented
   constraints and reach the DB, breaking the public page render with no guard at all. One schema, read
   by both the form and the API route, is what actually keeps them from drifting apart.
+- **Operational scheduling data, if the booking system was self-built** — recurring availability (which
+  days, what hours) and one-off exceptions (holiday closures, vacation) are both things a third-party
+  scheduler would have handed the owner for free, so a self-built one has to build them too, not just the
+  booking flow itself (Reliability Pattern #35). This is functionally distinct from the copy/photo
+  content editor above — it's operational data with its own validation shape (day-of-week rules, date
+  ranges), not another content-schema section — but it belongs in the same admin surface for the same
+  reason: the owner needs to change it without a developer.
 - **Website-specific funnel analytics** — visitor → core-action-started → core-action-completed. No
   third-party booking/payment tool can see this, because the visitor hasn't reached their system yet;
   this is exactly what the conversion events from the Locked Tech Decisions' Analytics entry are for.
@@ -654,6 +726,17 @@ rationale and rollout sequencing in that project's
   the moment "how it looks" becomes admin-editable, the whole point of a locked Brand Identity (Brand
   Identity section, above) is gone.
 
+**Navigation structure — flat by default, escalate only when content actually grows past it.** A
+one-page scrolling dashboard (stats up top, a status list, a content editor below) is the right default
+for a small business — resist adding a side-nav/multi-page app shell just because "dashboards usually
+have one." That default stops being right once the page holds several genuinely separate concerns that
+don't share context (a stats overview *and* a full bookings/customer list *and* deep analytics
+drill-downs *and* a growing content editor) — not sooner. If it is warranted later, treat that navigation
+itself as interaction chrome (the UI Components entry in Locked Tech Decisions, above): use an accessible
+nav primitive restyled to the project's own tokens, not a bespoke sidebar built from scratch, and don't
+build it ahead of the content that would actually justify it — deciding from real, grown content beats
+guessing at scaffold time.
+
 If a custom dashboard is warranted, gate it behind the same admin auth as the rest of the authenticated
 surface (see the Locked Tech Decisions' Auth entry) — never a public route, and never the same login as
 a regular customer/client account.
@@ -694,7 +777,21 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
    Escaping with `\$` in the source `.env` file fixed it, because the intermediate shell strips the
    backslash and leaves a literal `$` rather than expanding it. Any tool that shell-invokes a
    multi-command string with env values sourced from a `.env` file is a candidate for this same failure,
-   not just the framework's own dev/build process.
+   not just the framework's own dev/build process. **The escaping is context-specific, not a property of
+   the hash itself — undo it the moment the value moves to a storage path with no shell involved.**
+   Confirmed on a real deploy: a bcrypt hash generator that prints `\$`-escaped output (correctly, for
+   pasting into a `.env` file) was pasted as-is into a cloud host's environment-variable CLI/API (Vercel).
+   That path never invokes a shell against the value — it stores the literal string — so the backslashes
+   became part of the stored hash, and `bcrypt.compare` silently failed against every login attempt with
+   no error anywhere, only a generic "invalid credentials" response. Before storing a `$`-delimited secret
+   anywhere, know which of the two contexts you're in: a `.env`/shell-sourced file needs the `\$` escaping,
+   a cloud provider's env-var CLI/API/dashboard needs the raw, unescaped value.
+   **This exact pattern was hit live again in a later project, despite being fully documented here
+   beforehand** — proof that prose documentation alone doesn't self-enforce. Where a pattern has a
+   mechanical, checkable signature like this one (a `$`-shaped secret sitting unescaped in a `.env*`
+   file), prefer an actual tooling check over relying on this description being read and remembered: a
+   lint step or pre-commit hook that greps tracked and local env files for an unescaped `$` adjacent to
+   anything hash-shaped would catch this before it ever reaches debugging.
 5. **Webhook idempotency needs two layers.** Dedupe on the provider's own event ID (a
    processed-events table), AND guard the actual state-changing update with a
    `WHERE status != 'already-fulfilled'`-style condition — so a retried delivery is a genuine no-op,
@@ -725,7 +822,8 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
     enough" can fail outright, and the single most common real failure is the most common default
     choice: white text on a bright/saturated accent color. Before locking in any text/background color
     pairing, convert to sRGB and compute the actual relative-luminance contrast ratio (convert from
-    OKLCH/HSL first if that's the working color space) — don't assume "WCAG 2.1 AA" is satisfied just
+    OKLCH/HSL first if that's the working color space) — don't assume the target level (AAA by default —
+    see the Accessibility constraint below) is satisfied just
     because it's stated as a requirement elsewhere in this doc. This caught a real, live 2.05:1 contrast
     failure sitting on a hero headline's single most prominent word in a sibling project, undetected
     across multiple prior passes until the math was actually run instead of assumed — and a "this color
@@ -749,7 +847,10 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
     endpoint instead of the real deployed URL — a webhook endpoint must be (re-)registered against the
     actual production URL, producing a new signing secret, after the domain is live. Verify each one
     with a real check (a live request, a signed test payload), not by reading the value and assuming
-    it's correct.
+    it's correct. This applies doubly to auth credentials and any hash/escaped-shaped secret (see
+    Reliability Pattern #4): a hosting provider's env-var listing can show a value as "Set" or "Hidden"
+    with zero indication it's corrupted — the only real check is the credential actually working (a live
+    login attempt against the deployed app), not a CLI or dashboard confirming a value merely exists.
 15. **A third-party bot-protection widget's test/dev site key can behave differently from its production
     key in ways that look like a bug but aren't.** Cloudflare Turnstile's documented "always pass" test
     key renders with no visible iframe/checkbox at all — it auto-populates a dummy token invisibly by
@@ -859,6 +960,168 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
     adding any `crons` entry, verify the handler is `GET` (not `POST`), and separately confirm it actually
     ran on schedule at least once via `get_runtime_logs` shortly after deploying, not just that the route
     responds correctly when called manually with the right method.
+25. **Every route handler that calls `request.json()` needs it inside a try/catch, every time.** A
+    malformed or non-JSON request body makes `request.json()` throw before your own validation (Zod,
+    etc.) ever runs, producing an unhandled 500 instead of the clean 400 the validation layer was
+    supposed to produce. Confirmed live across a single project: this exact gap was found and fixed
+    independently in four different route handlers (a booking-creation endpoint, a magic-link management
+    endpoint, and two admin endpoints) built at different points in the same build — the recurrence
+    across unrelated routes, not just one, is what makes it worth its own pattern rather than a
+    per-review catch. Wrap the parse itself: `let body; try { body = await request.json(); } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 }); }`, then run your schema
+    validation against the parsed result.
+26. **A partial unique index on a single "start time" column only prevents identical-start-time
+    collisions — it does not prevent overlapping bookings of different durations.** Confirmed live: a
+    booking system for a single-room business had exactly the guard this template previously
+    recommended (a partial unique index on `scheduled_start`), which correctly rejected two bookings at
+    the exact same start time — but a 75-minute service starting at 10:00 (ending 11:15) and a 60-minute
+    service starting at 10:30 don't share a `scheduled_start`, so the index let them both through even
+    though they overlap in the one room both would need. The fix is a Postgres exclusion constraint on
+    the actual time range, not the start-time column alone: `CREATE EXTENSION IF NOT EXISTS btree_gist;`
+    then `ALTER TABLE bookings ADD CONSTRAINT bookings_no_overlap EXCLUDE USING gist
+    (tstzrange(scheduled_start, scheduled_end) WITH &&) WHERE (status IN ('pending_payment',
+    'confirmed'));`. This can't be expressed in most ORMs' schema builders (Drizzle included, as of this
+    writing) — apply it as a raw migration, note in the schema file that it exists in the database but
+    isn't expressible there, and remember `drizzle-kit push` (or equivalent) will not recreate it if the
+    database is ever rebuilt from scratch. Only relevant once two bookable items can have different
+    durations — a business where every service takes the same fixed time genuinely doesn't need this.
+27. **Webhook idempotency's "check if the event ID exists, then insert it" has a real concurrency race.**
+    Reliability Pattern #5 says dedupe on the provider's own event ID — true, but a plain `SELECT` to
+    check existence followed by a separate `INSERT` has a gap: two truly concurrent deliveries of a
+    never-seen event can both pass the `SELECT` before either `INSERT` commits, and the loser then hits
+    an uncaught unique-violation on its own insert — an unhandled exception, not a clean "duplicate,
+    already handled" response. The fix is to make the insert itself the atomic claim: `const inserted =
+    await db.insert(processedWebhookEvents).values({ id: event.id }).onConflictDoNothing().returning();
+    if (inserted.length === 0) { /* genuinely a duplicate */ }`. This doesn't change the two-layer
+    requirement from Pattern #5 — it's the concurrency-safe way to implement layer one specifically.
+28. **A read-only availability endpoint being correct doesn't mean the booking-creation endpoint enforces
+    the same rule.** A `GET /availability` route that correctly excludes closed hours and already-booked
+    slots only constrains what the *client* is shown — nothing stops a stale request, a replayed request,
+    or a deliberately crafted one from POSTing a time outside business hours directly to the endpoint
+    that actually creates (and charges for) the booking. The same availability check the read endpoint
+    uses has to run again, server-side, at the point of the actual write — never assume a client only
+    submits values it was shown.
+29. **A git worktree nested inside a checkout that has its own separate lockfile confuses Next.js's
+    workspace-root inference**, producing `Cannot find module for page: /some/route` build failures with
+    no clearer explanation. This happens because Next.js sees two lockfiles in the directory tree (the
+    worktree's own, and the main checkout's, since the worktree lives inside it) and infers the wrong
+    directory as the project root. Fix: set `outputFileTracingRoot` in `next.config.ts` explicitly to the
+    project's own directory (`path.join(__dirname)`) rather than relying on inference — worth doing by
+    default on any project built inside a nested worktree, not just after hitting the error once.
+30. **Automated screenshot tools do not trigger scroll-based reveal animations (GSAP ScrollTrigger,
+    IntersectionObserver-driven fades, etc.) the way a real visitor's scroll does.** A full-page automated
+    screenshot can render every below-the-fold section as invisible (`opacity: 0`) even though the exact
+    same content displays correctly the instant a real user scrolls to it — because the screenshot tool
+    resizes/captures without firing the real scroll events those animations key off. Don't diagnose a
+    section as broken from a full-page capture alone: scroll to it first (`scrollIntoView` or
+    `window.scrollTo`, then a real wait, not just a resize) and screenshot the viewport at that scroll
+    position instead.
+    **The same scroll-vs-mount distinction cuts both ways — it's not only a verification-tooling
+    gotcha, it's a real design question.** A page meant to be scanned at a glance rather than read as a
+    scroll narrative (an operator dashboard, a stats page) should trigger its entrance animations on
+    mount, not on scroll-into-view — a real visitor who never scrolls otherwise sees stale zeroes on
+    every below-the-fold metric, indistinguishable from a bug. Match the trigger to how the page is
+    actually consumed: scroll-narrative pages (a marketing page's sequential sections) get
+    scroll-triggered reveals; glance-and-scan utility pages get immediate ones.
+31. **A background dev-server or CLI process (a `next dev` server, a `stripe listen` forwarder, an
+    ngrok tunnel) does not die when the worktree or session that launched it is torn down.** It keeps
+    running and keeps its port bound, orphaned. The next dev server startup then silently binds to a
+    fallback port instead (`3001` when `3000` is taken) with no error, and a second `stripe listen`
+    started against the same webhook target produces duplicate forwarding of every event. This is hard to
+    spot with a process-name search: a compiled/forked server process's actual name and arguments often
+    don't match the command that launched it (a `next-server` process doesn't show up under a `pgrep -f
+    "next dev"` search). After removing a worktree or ending a dev session, check what's actually bound to
+    the expected port (`ss -ltnp` / `lsof -i :PORT`) and kill by PID rather than assuming teardown handled
+    it — especially before diagnosing "the dev server is behaving strangely" as an application bug.
+32. **Content-fabrication risk needs a second screening pass at the deploy gate, not only during
+    copywriting.** The Content Dependencies tiering (above) governs what gets *written*, but a build that
+    uses a real business's real identifying details (name, address, phone) alongside any embellished or
+    fabricated content (testimonials, reviews) is a materially different risk once it's reachable at a
+    public URL than while it sits in local dev or a private preview. Before the first production deploy,
+    ask explicitly — don't assume the answer carries over from the scaffolding questions: is this an
+    authorized live site for the real business named in it, or a demo/portfolio build that happens to use
+    real reference details? And does the deploy's credential mode (sandbox vs. real payment/messaging
+    keys) actually match that answer? A build that was fine to develop against can still be the wrong
+    thing to put a real public URL on.
+33. **A test-mode credential borrowed from an unrelated account to unblock local QA carries that
+    account's identity into any user-facing surface that displays it.** A borrowed Stripe test key, for
+    example, makes Stripe's hosted Checkout page show the *other* account's registered business name to
+    anyone who reaches payment — not the business this build is actually for. Harmless for a one-off local
+    or sandboxed QA pass with that understood, but it must never be carried further than that pass without
+    saying so out loud: not into a shared preview link, not into anything a stakeholder or real visitor
+    might see, and not silently left in place as if it were this project's own credential.
+34. **A marketing site with no traditional multi-page structure still needs a real navigation
+    header — don't let "single-page, anchor-scroll design" become an excuse to ship with none.** A real
+    build shipped Phase 1 with zero site header/nav at all — no way to jump to Services, no persistent
+    way back to the booking CTA from partway down the page — and it went unnoticed through the whole
+    build, the visual design pass, and the final whole-branch review. It was only caught by the
+    stakeholder's own observation after looking at the live site ("I have noticed no menu"), not by any
+    build-time check. The Visual Design Direction process locks typography/color/motion/spatial
+    composition, but nothing in it explicitly asks "can a visitor get to every section, and back to the
+    primary CTA, without scrolling by hand the whole way?" — add that question to Phase 1's own
+    acceptance criteria, not just to general good taste, so a missing header is a build-time gap, not a
+    post-launch surprise.
+35. **A self-built recurring-availability schedule is not the same problem as a one-off closure, and
+    solving the first doesn't solve the second.** A real build shipped a working weekly schedule (which
+    days are open, what hours) but it was only ever set via a one-time seed script — no admin UI to
+    change it, discovered when asked "how does the business owner change their hours?" Adding an
+    admin-editable weekly schedule looked like the complete fix, until the very next question — "what if
+    the store is closed the 15th-17th for a one-off event?" — showed it wasn't: a recurring Sunday-Saturday
+    pattern has no slot for "closed this specific Thursday, open every other Thursday." These are two
+    separate features (a weekly-recurring rule set, and a table of one-off exception dates that overrides
+    the recurring rule for that exact date), not one feature with an edge case. If a self-built calendar
+    is warranted at all (see the Locked Tech Decisions booking/scheduling entry above), scope both from
+    the start — a business owner will hit the need for a holiday closure long before anyone thinks to
+    ask whether the admin panel supports it.
+36. **A color's contrast guarantee is scoped to the role it was checked for — reusing the same token in
+    a stricter role (border/decorative → actual text) silently carries forward a check that was never
+    made for that use.** A blueprint-palette secondary color, verified fine for border strokes and SVG
+    linework (the 3:1 non-text bar those uses need), was later reused as real text in three separate
+    places — a proof-section label, a numbered step marker, an FAQ toggle icon — at 6.16:1 against its
+    background: comfortably above 3:1, short of the 7:1 AAA bar text actually requires. Nothing skipped
+    Reliability Pattern #12's contrast computation; the computation had simply never been re-run against
+    the *new* role's bar. Recompute contrast every time a color token is repurposed into a role with a
+    stricter requirement than the one it was last checked against, not only once at initial
+    palette-lock.
+37. **A function passed as a prop from a Server Component into a Client Component typechecks and lints
+    clean, then fails at request time.** React's Server Components serialization boundary rejects
+    function props outright ("Functions cannot be passed directly to Client Components") — this is
+    invisible to TypeScript (the prop's function type is valid on both sides) and to ESLint's React
+    rules, and only surfaces as a runtime 500 the first time the component actually renders in a
+    browser. This is the loud counterpart to Reliability Pattern #13's silent `undefined`: same
+    boundary, opposite failure mode (crash vs. silent wrong value). Any value that must cross from a
+    server component into a client component needs to be shaped into serializable data before it
+    crosses — an enum/string discriminant, a plain config object of numbers/strings/booleans — never a
+    closure, no matter how simple.
+38. **A second authentication factor with no rate limit on its own verification endpoint is a delay,
+    not a barrier.** Building TOTP or one-time-backup-code checking is only half a real second factor —
+    unlimited verification attempts make a 6-digit code, or a fixed batch of recovery codes,
+    brute-forceable given enough attempts and time, however long the codes themselves are. Rate-limit
+    the verification endpoint itself (not only the initial password step), and share one limit across
+    every step of a login flow that guards the same account — an attacker doesn't care which specific
+    step they're hammering.
+39. **Enrollment or rotation for a credential meant to contain a compromised session must never be
+    reachable from inside that same session.** A settings page that can view or regenerate a 2FA
+    secret, or issue a fresh batch of backup codes, lets a compromised admin session re-arm the exact
+    mechanism meant to limit what a compromised session can do — defeating the reason the second factor
+    exists. Generate and rotate these out-of-band instead: a local script or CLI command that needs
+    access the running app itself doesn't grant, never a web route the app serves to itself.
+40. **A tagged-template SQL client parameterizes every `${}` expression, including one written inside a
+    quoted string literal in the query source.** `` sql`... interval '${n} minutes'` `` does not
+    interpolate `n` into the string the way template literals normally would — the driver treats
+    `${n}` as a bind parameter regardless of the quote characters around it in the source text,
+    producing broken or silently wrong SQL. Build the value with the database's own string/interval
+    operators instead (Postgres: `(${n} || ' minutes')::interval`) with any tagged-template SQL driver
+    (Neon's serverless driver, postgres.js, and similar) — never literal interpolation inside a quoted
+    fragment.
+41. **Placeholder content standing in for something that normally requires real-world verification (a
+    testimonial, a case study, a client quote) should be an unmistakably bracketed token, never an
+    invented-but-plausible value.** `[Placeholder name]` / `[Placeholder business]` cannot be mistaken
+    for real; a plausible-sounding invented name can — and if it ships before being swapped for the real
+    thing, a visitor has no way to tell it apart from genuine social proof. This is stricter than
+    Reliability Pattern #32's deploy-gate fabrication screening: #32 asks whether fabricated content is
+    a problem before deploy; this is a rule for what any not-yet-real content must look like the whole
+    time it sits in the codebase, so an accidental early deploy fails obviously instead of convincingly.
 
 ---
 
@@ -872,9 +1135,11 @@ being identified. Apply wherever the pattern is relevant, not just in an explici
 - **Consent/disclosure documents:** `[from scaffolding question 10 — e.g. liability waiver, medical
   consent, financial disclosure, age verification. Omit this bullet only if the answer was genuinely
   "no additional documents needed."]`
-- **Accessibility:** WCAG 2.1 AA as the testable target — not "reasonable" or "sufficient" contrast.
-  Verify the actual chosen type/color pairing against it, especially body copy at smaller sizes.
-  Keyboard-navigable, alt text on all images, captions on video.
+- **Accessibility:** WCAG 2.1 AAA as the testable target (7:1 normal text, 4.5:1 large text) — not
+  "reasonable" or "sufficient" contrast, and a stricter bar than the common AA default (4.5:1/3:1).
+  Verify the actual chosen type/color pairing against it, especially body copy at smaller sizes — a
+  palette that only clears AA needs to be deliberately darkened/lightened to clear AAA, not assumed
+  close enough. Keyboard-navigable, alt text on all images, captions on video.
 - **SEO:** meta titles/descriptions and OG tags per page, sitemap.xml and robots.txt, structured data
   appropriate to the business type (Organization/LocalBusiness/Product/Service schema). If content
   marketing (a blog, resource library) is planned for SEO purposes, it only works if posts target
