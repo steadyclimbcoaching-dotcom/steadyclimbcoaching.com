@@ -28,6 +28,7 @@ import { BookingsTrendChart, RevenueTrendChart } from "@/components/admin/dashbo
 import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
+import { getCurrentAdminRole } from "@/lib/adminAuth";
 import {
   getOverview,
   getUnacknowledgedNotificationFailures,
@@ -62,12 +63,17 @@ export default async function AdminDashboardPage({
   const range = rangeBounds(rangeKey, now);
   const rangeLabel = RANGE_OPTIONS.find((r) => r.key === rangeKey)!.label.toLowerCase();
 
-  const [overview, upcoming, failedNotifications, googleConnected] = await Promise.all([
+  const [overview, upcoming, failedNotifications, googleConnected, role] = await Promise.all([
     getOverview(range, now),
     getUpcomingBookings(6),
     getUnacknowledgedNotificationFailures(),
     isGoogleMeetConfigured(),
+    getCurrentAdminRole(),
   ]);
+  // Richard (client role) sees plain-language status; env var names are
+  // only useful to the agency doing the setup.
+  const isAgency = role === "agency";
+  const notSetUp = "Not set up yet — your web developer handles this.";
   const googleClientConfigured = isGoogleOAuthClientConfigured();
   const zoomConfigured = isZoomConfigured();
   const { current: cur, previous: prev } = overview;
@@ -297,8 +303,12 @@ export default async function AdminDashboardPage({
             ok={zoomConfigured}
             detail={
               zoomConfigured
-                ? "Connected via Server-to-Server OAuth."
-                : "Not configured — set ZOOM_ACCOUNT_ID / ZOOM_CLIENT_ID / ZOOM_CLIENT_SECRET."
+                ? isAgency
+                  ? "Connected via Server-to-Server OAuth."
+                  : "Connected — Zoom links are added to bookings automatically."
+                : isAgency
+                  ? "Not configured — set ZOOM_ACCOUNT_ID / ZOOM_CLIENT_ID / ZOOM_CLIENT_SECRET."
+                  : notSetUp
             }
           />
           <IntegrationStatus
@@ -306,10 +316,14 @@ export default async function AdminDashboardPage({
             ok={googleConnected}
             detail={
               googleConnected
-                ? "Connected."
+                ? "Connected — Google Meet links are added to bookings automatically."
                 : googleClientConfigured
-                  ? "OAuth client configured but not connected yet."
-                  : "Not configured — set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET."
+                  ? isAgency
+                    ? "OAuth client configured but not connected yet."
+                    : "Ready to connect — use the link below and sign in with Richard's Google account."
+                  : isAgency
+                    ? "Not configured — set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET."
+                    : notSetUp
             }
             action={
               googleClientConfigured ? (

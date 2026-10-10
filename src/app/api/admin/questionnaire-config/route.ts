@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthorizedAgencyRequest } from "@/lib/adminAuth";
+import { isAuthorizedAdminRequest } from "@/lib/adminAuth";
 import { questionnaireConfigSchema, normalizeConfig, LIMITS } from "@/lib/questionnaireConfig";
 import { saveQuestionnaireConfig } from "@/lib/questionnaireStore";
 
-// Saves the questionnaire's questions. Agency-only, like all content
-// editing. Strictly validated, then normalized (built-in rules re-applied)
+// Saves the questionnaire's questions. Both admin roles — it's Richard's
+// intake form; only Settings and the site builder are agency-only. Strictly validated, then normalized (built-in rules re-applied)
 // before storing — the public form renders whatever is saved here.
 export async function PUT(req: NextRequest) {
-  if (!isAuthorizedAgencyRequest(req)) {
+  if (!isAuthorizedAdminRequest(req)) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   const parsed = questionnaireConfigSchema.safeParse(await req.json().catch(() => null));

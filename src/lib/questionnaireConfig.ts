@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-// The pre-session questionnaire's questions, editable by the agency in
-// /admin/content/questionnaire. Plain module (no server/client deps) — used
+// The pre-session questionnaire's questions, editable by both admin roles
+// in /admin/questionnaires/edit. Plain module (no server/client deps) — used
 // by the public form, the API's validation, and the admin editor alike.
 //
 // Four BUILT-IN questions map to fixed columns (the dashboard and prep

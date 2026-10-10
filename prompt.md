@@ -673,7 +673,11 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
   `SENDGRID_API_KEY` are set, neither email is delivered.
 
 ### Questionnaire builder, client edits, trainer notes (added 2026-10-09)
-- Questions are agency-editable at `/admin/content/questionnaire` (stored in `site_sections` key
+- Role split (user decision, 2026-10-09): Richard's client login can use everything EXCEPT Settings
+  and the site builder (Content: homepage blocks + pricing). Anything he can't use is hidden, not just
+  blocked, to avoid confusion and support calls; developer wording (env var names) is shown only to
+  the agency login.
+- Questions are editable by both roles at `/admin/questionnaires/edit` (stored in `site_sections` key
   `questionnaire_config`; rules in `lib/questionnaireConfig.ts`). The four built-in questions keep their
   columns (reword/reorder; injuries + availability can be hidden; goals + activity level always
   required). Custom questions (short/long/multiple choice, max 20) save to `custom_answers` with a

@@ -31,7 +31,7 @@ const TRAINER_NOTIFICATION_EMAIL = process.env.TRAINER_NOTIFICATION_EMAIL;
 
 // Turnstile-protected, writes the pre-session questionnaire + waiver
 // acceptance to the DB, and notifies the trainer. Questions come from the
-// agency-editable config (lib/questionnaireConfig.ts). An edit (valid
+// admin-editable config (lib/questionnaireConfig.ts). An edit (valid
 // editToken) never overwrites: it inserts a new version in the same chain,
 // keeping the client's original email and booking link. The notification
 // email is a background side effect and must use after(), not a bare

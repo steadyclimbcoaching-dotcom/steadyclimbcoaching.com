@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import PageHeading from "@/components/admin/PageHeading";
 import QuestionnaireEditor from "@/components/admin/QuestionnaireEditor";
-import { getCurrentAdminRole } from "@/lib/adminAuth";
 import { getQuestionnaireConfig } from "@/lib/questionnaireStore";
 
 export const dynamic = "force-dynamic";
 
+// Both roles: the questionnaire is Richard's own client-intake form, not
+// part of the site builder (only Settings and Content are agency-only).
 export default async function QuestionnaireConfigPage() {
-  // Content editing is agency-only.
-  if ((await getCurrentAdminRole()) !== "agency") redirect("/admin");
   const config = await getQuestionnaireConfig();
 
   return (

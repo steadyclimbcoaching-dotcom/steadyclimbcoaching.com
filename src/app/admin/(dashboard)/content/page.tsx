@@ -51,12 +51,6 @@ export default async function AdminContentPage() {
         </Link>
       </div>
 
-      <div className="admin-card mt-3 flex items-center justify-between px-5 py-4">
-        <p className="font-body text-text-primary">Pre-session questionnaire</p>
-        <Link href="/admin/content/questionnaire" className="font-body text-sm text-primary underline underline-offset-4">
-          Edit →
-        </Link>
-      </div>
     </div>
   );
 }

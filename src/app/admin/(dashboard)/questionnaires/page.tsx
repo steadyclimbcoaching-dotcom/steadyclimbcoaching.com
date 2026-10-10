@@ -56,7 +56,7 @@ export default async function QuestionnairesPage({
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
       <PageHeading title="Questionnaires" description="Pre-session answers and liability waivers.">
-        <Link href="/admin/content/questionnaire" className="text-sm text-primary underline underline-offset-4">
+        <Link href="/admin/questionnaires/edit" className="text-sm text-primary underline underline-offset-4">
           Edit questions
         </Link>
       </PageHeading>

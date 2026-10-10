@@ -23,7 +23,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   content: "Content",
   pricing_config: "Pricing",
   settings: "Settings",
-  questionnaire: "Questionnaire",
+  edit: "Edit questions",
 };
 
 function crumbsFor(pathname: string) {

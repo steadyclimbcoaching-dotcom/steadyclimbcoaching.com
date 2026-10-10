@@ -4,7 +4,7 @@ import { verifyQuestionnaireEditToken } from "@/lib/questionnaireToken";
 
 export const dynamic = "force-dynamic";
 
-// Pre-session questionnaire + waiver. Questions come from the agency-editable
+// Pre-session questionnaire + waiver. Questions come from the admin-editable
 // config. `?email=&booking=` pre-fills a new submission (from confirmation
 // emails/pages and Richard's copied links); `?edit=<signed token>` reopens
 // the client's latest answers so they can update them — saved as a new
