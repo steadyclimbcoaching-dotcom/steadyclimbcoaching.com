@@ -14,7 +14,7 @@ export default function ROICalculator({
   const yearlyTotal = useMemo(() => monthlySpend * 12, [monthlySpend]);
 
   return (
-    <section className="px-6 py-20 sm:py-28 lg:px-12">
+    <section className="px-6 py-16 sm:py-20 lg:px-12">
       <Reveal className="mx-auto max-w-2xl border border-text-muted/20 p-8 sm:p-12">
         <h2 className="font-display text-2xl font-extrabold text-text-primary sm:text-3xl">
           {content.headline}

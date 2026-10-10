@@ -6,6 +6,7 @@ import MonthCalendar from "@/components/booking/MonthCalendar";
 import Reveal from "@/components/Reveal";
 import { DEFAULT_PRICING_CONFIG, type PricingConfig } from "@/lib/pricingConfigShared";
 import { DEFAULT_BOOKING_CONTENT, type BookingContent } from "@/lib/sectionDefaults";
+import { BOOK_CALL_HASH, BOOK_SESSION_HASH } from "@/lib/bookingLinks";
 
 type SessionType = "discovery_call" | "training_session";
 
@@ -40,6 +41,26 @@ export default function Booking({
       .catch(() => setProviders({ zoom: false, googleMeet: false }));
   }, []);
 
+  // Deep links from other blocks (e.g. Pricing) land here with the matching
+  // session type already open. No element carries these ids, so the
+  // browser won't scroll on its own — do it here.
+  useEffect(() => {
+    const hashToType: Record<string, SessionType> = {
+      [BOOK_CALL_HASH]: "discovery_call",
+      [BOOK_SESSION_HASH]: "training_session",
+    };
+    function applyHash() {
+      const type = hashToType[window.location.hash];
+      if (!type) return;
+      setSessionType(type);
+      const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("book")?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth" });
+    }
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, []);
+
   const sessionTypeMeta: Record<SessionType, { label: string; sub: string }> = {
     discovery_call: { label: content.discoveryCallLabel, sub: content.discoveryCallSub },
     training_session: {
@@ -49,7 +70,7 @@ export default function Booking({
   };
 
   return (
-    <section id="book" className="px-6 py-20 sm:py-28 lg:px-12">
+    <section id="book" className="px-6 py-16 sm:py-20 lg:px-12">
       <div className="mx-auto max-w-3xl">
         <Reveal className="text-center">
           <h2 className="font-display text-3xl font-extrabold text-text-primary sm:text-4xl">
@@ -80,7 +101,7 @@ export default function Booking({
         </div>
 
         {sessionType === "discovery_call" && <DiscoveryCallRequest providers={providers} />}
-        {sessionType === "training_session" && <TrainingSessionBooking providers={providers} />}
+        {sessionType === "training_session" && <TrainingSessionBooking providers={providers} pricing={pricing} />}
       </div>
     </section>
   );
@@ -186,8 +207,10 @@ function DiscoveryCallRequest({
 
 function TrainingSessionBooking({
   providers,
+  pricing,
 }: {
   providers: { zoom: boolean; googleMeet: boolean } | null;
+  pricing: PricingConfig;
 }) {
   const [days, setDays] = useState<DaySlots[] | null>(null);
   const [loadingDays, setLoadingDays] = useState(true); // starts true — the effect below fires on mount
@@ -259,6 +282,9 @@ function TrainingSessionBooking({
       }
 
       if (data.status === "pending_payment" && data.checkoutUrl) {
+        // Last on-site step before Stripe — the gap between this and a
+        // completed payment is checkout abandonment on the dashboard.
+        track("checkout_started", { value: pricing.amountCents / 100, currency: "usd" });
         window.location.href = data.checkoutUrl;
       }
     } catch {

@@ -29,7 +29,7 @@ export default function BlockListControls({
       onClick={toggleVisible}
       disabled={busy}
       className={`rounded-sm border px-3 py-1 font-body text-xs ${
-        visible ? "border-text-muted/30 text-text-secondary" : "border-accent/50 text-accent"
+        visible ? "border-text-muted/30 text-text-secondary" : "border-primary/50 text-primary"
       }`}
     >
       {visible ? "Hide" : "Show"}

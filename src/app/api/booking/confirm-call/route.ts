@@ -9,7 +9,7 @@ import { isSlotAvailable } from "@/lib/availability";
 import { getSessionTypes } from "@/lib/bookingConfig";
 import { sendEmail } from "@/lib/email";
 import { recordNotificationFailure } from "@/lib/notificationFailures";
-import { bookingConfirmationEmailHtml } from "@/lib/bookingEmails";
+import { bookingConfirmationEmailHtml, questionnairePathFor, questionnaireUrlFor } from "@/lib/bookingEmails";
 import { createZoomMeeting } from "@/lib/video/zoom";
 import { createGoogleMeetMeeting } from "@/lib/video/googleMeet";
 
@@ -112,6 +112,9 @@ export async function POST(req: NextRequest) {
         start: booking.scheduledStart,
         label: sessionTypes.discovery_call.label,
         joinUrl,
+        // Before the call, so Richard walks in already knowing their goals
+        // and injuries — the "custom plan" step starts on the call itself.
+        questionnaireUrl: questionnaireUrlFor(payload.email, booking.id),
       }),
     });
     if (!result.success) {
@@ -125,5 +128,11 @@ export async function POST(req: NextRequest) {
     }
   });
 
-  return NextResponse.json({ status: "confirmed", start: payload.slot });
+  // The confirmation page offers the questionnaire straight away, so it
+  // doesn't depend on the confirmation email arriving.
+  return NextResponse.json({
+    status: "confirmed",
+    start: payload.slot,
+    questionnairePath: questionnairePathFor(payload.email, booking.id),
+  });
 }

@@ -92,7 +92,7 @@ export default function SortableBlockList({
           </div>
         </SortableContext>
       </DndContext>
-      {error && <p className="mt-2 font-body text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-2 font-body text-sm text-destructive">{error}</p>}
     </div>
   );
 }
@@ -142,7 +142,7 @@ function SortableRow({
             Remove
           </button>
         )}
-        <Link href={`/admin/content/${block.id}`} className="font-body text-sm text-accent underline underline-offset-4">
+        <Link href={`/admin/content/${block.id}`} className="font-body text-sm text-primary underline underline-offset-4">
           Edit →
         </Link>
       </div>

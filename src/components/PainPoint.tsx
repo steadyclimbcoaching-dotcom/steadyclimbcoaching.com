@@ -7,7 +7,7 @@ export default function PainPoint({
   content?: PainPointContent;
 }) {
   return (
-    <section className="px-6 py-20 sm:py-28 lg:px-12">
+    <section className="px-6 py-16 sm:py-20 lg:px-12">
       <div className="mx-auto max-w-3xl text-center">
         <ul className="flex flex-col gap-4 font-body text-2xl text-text-primary sm:text-3xl">
           {content.frustrations.map((line, i) => (

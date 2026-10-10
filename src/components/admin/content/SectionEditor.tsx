@@ -132,14 +132,14 @@ export default function SectionEditor({
         />
       ))}
 
-      {error && <p className="font-body text-sm text-red-400">{error}</p>}
-      {saved && <p className="font-body text-sm text-accent-data">Saved.</p>}
+      {error && <p className="font-body text-sm text-destructive">{error}</p>}
+      {saved && <p className="font-body text-sm text-primary">Saved.</p>}
 
       <div className="flex items-center gap-4">
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center justify-center rounded-sm bg-accent px-8 py-4 font-display text-base font-bold text-accent-text disabled:opacity-60"
+          className="inline-flex items-center justify-center rounded-md bg-primary px-8 py-4 text-base font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           {saving ? "Saving…" : "Save"}
         </button>
@@ -415,7 +415,7 @@ function ImageFieldEditor({
         className="mt-3 cursor-pointer font-body text-sm text-text-secondary file:mr-3 file:cursor-pointer file:rounded-sm file:border file:border-text-muted/45 file:bg-transparent file:px-3 file:py-1.5 file:font-body file:text-sm file:text-text-secondary file:transition-colors hover:file:border-text-primary hover:file:text-text-primary disabled:cursor-not-allowed disabled:opacity-60 disabled:file:cursor-not-allowed"
       />
       {uploading && <p className="mt-1 font-body text-xs text-text-muted">Uploading…</p>}
-      {error && <p className="mt-1 font-body text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-1 font-body text-xs text-destructive">{error}</p>}
     </div>
   );
 }

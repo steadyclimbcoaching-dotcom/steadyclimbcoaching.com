@@ -7,7 +7,7 @@ export default function Testimonials({
   content?: TestimonialsContent;
 }) {
   return (
-    <section className="px-6 py-20 sm:py-28 lg:px-12">
+    <section className="px-6 py-16 sm:py-20 lg:px-12">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <h2 className="text-center font-display text-3xl font-extrabold text-text-primary sm:text-4xl">

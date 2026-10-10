@@ -9,7 +9,7 @@ export default function BeforeAfterGallery({
   content?: GalleryContent;
 }) {
   return (
-    <section className="px-6 py-20 sm:py-28 lg:px-12">
+    <section className="px-6 py-16 sm:py-20 lg:px-12">
       <div className="mx-auto max-w-5xl">
         {/* "Reel" vs "real" plays as a homophone said out loud, not just on
             the page — landing the "no curated highlight reel" honesty the

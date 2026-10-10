@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./admin-theme.css";
 
 @layer components {
   .input {
@@ -89,7 +90,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-base: var(--color-base);
+  /* Exposed as "canvas", not "base": a color named base makes Tailwind
+     compile `text-base` to a COLOR instead of the 16px font size, which
+     silently broke every text-base on the site (and turned admin input
+     text the same color as its background). */
+  --color-canvas: var(--color-base);
   --color-accent: var(--color-accent);
   --color-accent-text: var(--color-accent-text);
   --color-accent-data: var(--color-accent-data);
@@ -111,6 +116,12 @@ h2,
 h3,
 .font-display {
   font-family: var(--font-display), sans-serif;
+}
+
+/* The site header is fixed (64px) — keep anchored sections from landing
+   underneath it when a menu link or deep link scrolls to them. */
+main [id] {
+  scroll-margin-top: 5rem;
 }
 
 /* Chalk-dust/concrete grain texture across dark sections (Visual Design Direction,

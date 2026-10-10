@@ -1,5 +1,7 @@
 "use client";
 
+import { firePixelConversion } from "@/lib/pixelEvents";
+
 const SESSION_KEY = "rp_session_id";
 
 function getSessionId(): string {
@@ -24,6 +26,15 @@ type EventType =
 // happens server-side (lib/botFilter.ts), this just fires the beacon. Skipped
 // in development so local testing doesn't pollute real funnel numbers.
 export function track(eventType: EventType, metadata?: Record<string, unknown>) {
+  // Ad-platform conversions (no-op unless the visitor opted in and that
+  // vendor's script loaded) — independent of the first-party beacon below.
+  if (eventType === "checkout_started" || eventType === "booking_completed" || eventType === "checkout_completed") {
+    firePixelConversion(eventType, {
+      value: typeof metadata?.value === "number" ? metadata.value : undefined,
+      currency: typeof metadata?.currency === "string" ? metadata.currency : undefined,
+      eventId: typeof metadata?.eventId === "string" ? metadata.eventId : undefined,
+    });
+  }
   if (process.env.NODE_ENV === "development") return;
   if (typeof window === "undefined") return;
 

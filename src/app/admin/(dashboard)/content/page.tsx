@@ -21,8 +21,8 @@ export default async function AdminContentPage() {
   }));
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="font-display text-3xl font-extrabold text-text-primary">
+    <div className="mx-auto max-w-3xl p-4 md:p-6">
+      <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
         Homepage content
       </h1>
       <p className="mt-2 font-body text-sm text-text-muted">
@@ -46,7 +46,14 @@ export default async function AdminContentPage() {
 
       <div className="admin-card mt-6 flex items-center justify-between px-5 py-4">
         <p className="font-body text-text-primary">Pricing &amp; session config</p>
-        <Link href="/admin/content/pricing_config" className="font-body text-sm text-accent underline underline-offset-4">
+        <Link href="/admin/content/pricing_config" className="font-body text-sm text-primary underline underline-offset-4">
+          Edit →
+        </Link>
+      </div>
+
+      <div className="admin-card mt-3 flex items-center justify-between px-5 py-4">
+        <p className="font-body text-text-primary">Pre-session questionnaire</p>
+        <Link href="/admin/content/questionnaire" className="font-body text-sm text-primary underline underline-offset-4">
           Edit →
         </Link>
       </div>

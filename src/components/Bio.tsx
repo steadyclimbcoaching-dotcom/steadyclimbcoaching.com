@@ -8,11 +8,16 @@ export default function Bio({
 }: {
   content?: BioContent;
 }) {
+  const certifications = content.certificationsText
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+
   return (
-    <section className="px-6 py-24 sm:py-32 lg:px-12">
-      <div className="mx-auto grid max-w-5xl gap-12 lg:grid-cols-12 lg:items-center">
-        <Reveal className="lg:col-span-5" y={16}>
-          <div className="relative aspect-[4/5] w-full overflow-hidden bg-base">
+    <section className="px-6 py-16 sm:py-20 lg:px-12">
+      <div className="mx-auto grid max-w-5xl gap-12 lg:grid-cols-12 lg:items-start">
+        <Reveal className="lg:sticky lg:top-12 lg:col-span-5" y={16}>
+          <div className="relative aspect-[4/5] w-full overflow-hidden bg-canvas">
             <Image
               src={content.photoUrl || STOCK_PHOTOS.bio}
               alt={
@@ -46,9 +51,20 @@ export default function Bio({
             <p className="font-body text-sm font-semibold tracking-wide text-text-muted uppercase">
               {content.certificationsHeadline}
             </p>
-            <p className="mt-2 font-body text-text-secondary">
-              {content.certificationsText}
-            </p>
+            {/* One per line reads as a list; older single-line text (and any
+                admin edit written as a sentence) still renders as a paragraph. */}
+            {certifications.length > 1 ? (
+              <ul className="mt-3 grid gap-2 font-body text-text-secondary sm:grid-cols-2">
+                {certifications.map((c) => (
+                  <li key={c} className="flex items-start gap-2">
+                    <span className="mt-1 text-accent" aria-hidden="true">—</span>
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-2 font-body text-text-secondary">{content.certificationsText}</p>
+            )}
           </div>
 
           <h3 className="mt-10 font-display text-xl font-bold text-text-primary">

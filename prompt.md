@@ -78,7 +78,10 @@ prerequisites, not implementation details:
 - At least 3 video or written testimonials, curated to span Fear/Frustration/Success (see Messaging).
 - Trainer bio copy (their own turning point, why they coach) — **resolved**, real copy now live in
   Bio.tsx.
-- Trainer certifications — **resolved**. Richard confirmed ISSA Certified Personal Trainer directly;
+- Trainer certifications — **resolved** (expanded 2026-10-09). Confirmed: ISSA Certified Personal
+  Trainer, ISSA Strength and Conditioning Coach, ISSA Nutrition Coach, ISSA Exercise Therapy, ISSA
+  Corrective Exercise Specialist, and CPR certified (issuing body not stated — don't name one). Single
+  source: `src/lib/credentials.ts`. Originally only ISSA Certified Personal Trainer was confirmed;
   now live in Bio.tsx (competitor research on alexengelsfitness.com is what surfaced this as a gap
   worth closing). Unlike testimonial content, credentials must never be invented — a false
   professional-credential claim is a materially more serious risk than marketing copy; this one is
@@ -417,6 +420,31 @@ management and video-integration status, not just read-only viewers:
 Gate this behind its own admin auth, separate from the Phase 3 client-portal login — the trainer and a
 client are different kinds of users and should never share a login surface.
 
+**Admin redesign + KPI expansion (2026-10-09)**: the admin moved to a shadcn/ui shell modelled on the
+AdminCN template (collapsible sidebar, breadcrumb header, KPI cards with vs-previous-period deltas,
+charts, filterable/paginated tables). This is a deliberate departure from the earlier "admin uses the
+public site's locked tokens" rule, at the user's request: the admin now has its own four theme presets —
+Default / Nature / Minimal / Business (the template's Default / Nature / Modern Minimal / Corporate
+palettes) × Light / Dark / System — chosen from the palette icon in the header and stored per device in
+cookies. All theme tokens are scoped to `[data-admin-theme]` (`src/app/admin-theme.css`), so the public
+site is untouched; a bridge maps the old site token names (`text-text-primary`, `.admin-card`, `.input`)
+onto the active theme. Every text/surface pair was contrast-checked per theme × mode by computation;
+template values that failed AA had only their oklch lightness nudged (listed in the CSS header).
+- **Pages:** `/admin` (overview), `/admin/bookings`, `/admin/clients`, `/admin/questionnaires`, plus
+  the existing availability/content pages restyled.
+- **KPIs** (`src/lib/adminMetrics.ts`, pure rules in `adminMetricsMath.ts`, both tested): revenue
+  (sum of what Stripe actually charged), paid sessions, strategy calls, call → paid-client conversion
+  (cohort of first-time callers, matched on lower-cased email), unique visitors, visitor → booking
+  rate, checkout abandonment, cancelled/expired rate, booking funnel, traffic sources, schedule
+  utilization (booked ÷ open hours, next 7/14 days) + next open slots + average lead time, busiest-times
+  heatmap, session-prep checklist (upcoming paid sessions missing a questionnaire or waiver), and on
+  `/admin/clients` repeat-client rate, sessions per client and lifetime revenue.
+- **Tracking changes:** `checkout_sessions.amount_cents`/`currency` are set by the Stripe webhook from
+  `amount_total` (revenue no longer depends on today's price); "Booked" in the funnel is counted from
+  the bookings table, since only the free-call flow ever fired a `booking_completed` event; the
+  `visitor` event now carries the referring hostname (never the full URL) and UTM tags; and
+  `checkout_started` fires right before the redirect to Stripe.
+
 **Content management (added after Phase 1)**: `/admin/content` — originally a generic, schema-driven
 editor over a fixed `site_sections` table (one row per section, keyed by name). Rebuilt 2026-09-04 on a
 generic block-instance model instead: a `page_blocks` table (`lib/db/schema.ts`) plus a block registry
@@ -525,10 +553,15 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
 - [ ] Session pricing (`src/lib/pricingConfigShared.ts`) — `$150` is marked `PLACEHOLDER`, not a
       confirmed real price.
 - [ ] Social media links (`src/components/Footer.tsx`) — Instagram/Facebook/TikTok/YouTube all still
-      `href: "#"`; real handles not supplied yet.
+      `href: "#"`; real handles not supplied yet. Icons with a `"#"` href are hidden from the footer
+      (2026-10-09), so each one appears on its own once its real URL is filled in.
 - [ ] Testimonial quotes (`src/lib/sectionDefaults.ts`) — realistic names chosen (Ari Feldman, Nina
       Kowalski, Jake Sullivan), but the quotes themselves are still written copy, not real client
       testimonials.
+- [ ] Client-story consent (Gallery block: Ben Rosen, Katarzyna Wolski, Tyler Brooks) — the on-page
+      "real client story pending signed consent to publish" suffix was removed 2026-10-09 because it
+      read as "these aren't real" to visitors; this item is now the only record that signed consent
+      to publish each name and story is still outstanding.
 - [ ] Hero/Bio/Gallery photos (`src/lib/stockPhotos.ts`) — still stock images unless overridden via
       admin upload; no confirmation real photography has been uploaded in production yet.
 
@@ -572,7 +605,7 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
 - [x] **No structured data** — closed 2026-09-03. Person + Service JSON-LD added to the homepage
       (`src/app/page.tsx`), sourced from the same admin-editable bio/pricing content the page renders —
       never a separately-hardcoded copy, so it can't drift out of sync. The credential name is fixed to
-      Richard's one confirmed real certification (ISSA Certified Personal Trainer) rather than pulled
+      Richard's confirmed certifications (now `src/lib/credentials.ts`) rather than pulled
       from free-text copy, per the Content Dependencies fabrication rule.
 - [x] **Email double-failure has no trainer-visible alert** — closed 2026-09-03. New `notification_failures`
       table + `lib/notificationFailures.ts`, written to from all five confirmation-email call sites
@@ -581,6 +614,79 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
       the top of `/admin` — deliberately DB-based, not another email alert, since alerting over the same
       pipeline that's already failing wouldn't help (Reliability Pattern #2). Covered by a real test
       (`src/app/api/webhooks/stripe/route.test.ts`) proving a double-failure actually writes the row.
+
+### Blocking — deploy order for the 2026-10-09 admin redesign
+- [ ] **Push the schema to production BEFORE deploying the redesign** (Reliability Pattern #21):
+      `checkout_sessions` gained `amount_cents`, `currency` and an index on `completed_at`. Without
+      the push, the Stripe webhook's update and every `/admin` load will fail on the missing columns.
+      Also `bookings.follow_up_sent_at` (post-call follow-up job, below) — the new cron route fails
+      every 15 min without it — and the questionnaire builder's `questionnaire_responses.custom_answers`
+      + `root_response_id` columns and new `client_notes` table (questionnaire submissions fail without
+      them). Run `drizzle-kit push` against production's own `DATABASE_URL`, then
+      deploy.
+- [ ] Revenue before this change has no recorded amount — the dashboard counts those payments but
+      flags them as "not counted (no amount recorded)". Backfill from Stripe only if historical
+      revenue matters; there were few or no live payments yet (Stripe is still test-mode).
+- [ ] Privacy Policy should mention the referring-site/UTM capture on page views once it gets its real
+      legal review (see Blocking — content above).
+
+### Ad pixels (added 2026-10-09) — built, waiting on IDs
+- [ ] Enter whichever IDs exist in `/admin/settings` → Marketing pixels (agency login). Saved IDs are
+      read at runtime via `/api/marketing-config` (60s CDN cache), so no redeploy is needed. The
+      `NEXT_PUBLIC_*` env vars in `.env.example` still work as a fallback; a value saved in Settings
+      overrides its env var. Each platform is off until it has an ID. Secrets (Stripe, email, Zoom,
+      Turnstile…) deliberately stay in Vercel env vars — Settings only shows their status.
+- [ ] Inside GTM, add the Google Ads conversion / GA4 tags and trigger them on the dataLayer events
+      `begin_checkout`, `generate_lead`, `purchase` (value/currency/transaction_id included).
+- [ ] X conversions: the base pixel only records page visits. Create conversion events in X Ads Manager
+      as URL rules on `/booking-confirmed` (paid session) and `/confirm-call` (free call).
+- [ ] Privacy Policy must describe these ad cookies, the opt-in banner and "Cookie settings" when it
+      gets its real legal review.
+- Consent model chosen by the user: opt-in. Nothing third-party loads until Accept
+  (`components/MarketingConsent.tsx`), never on `/admin`, and withdrawing reloads the page so loaded
+  scripts are gone. Conversions forwarded: checkout started → InitiateCheckout, free call confirmed →
+  Lead, paid session → Purchase with the Stripe-verified amount (`/booking-confirmed` asks Stripe that
+  the checkout is actually paid before firing). Covered by `e2e/marketing-consent.spec.ts`.
+
+### Content to carry into production (2026-10-09)
+- [ ] Production's Bio block still has the old single-certification text — the page reads the
+      admin-edited copy from the database, not the code default. After deploying, update it in
+      `/admin/content` → Bio → Certifications (one per line, as in `src/lib/credentials.ts`). The
+      structured data updates on deploy by itself.
+- Site header added (`components/SiteHeader.tsx`): wordmark, Results / Reviews / About links (each
+  shown only while its block is visible), Free Strategy Call CTA, phone menu, active-section highlight.
+
+### Free strategy call → first session (added 2026-10-09)
+- The free-call confirmation email now includes the pre-session questionnaire link (linked to the
+  call's booking; the dashboard's prep checklist also matches it by email for later paid sessions).
+- New cron `GET /api/cron/call-follow-ups` (every 15 min, `vercel.ts`): about 2 hours after a free call
+  ends, emails "book your first session" (deep link `/#book-session`, plus the questionnaire link if
+  not yet submitted) — once per call, only if the client hasn't booked a paid session, never for calls
+  more than 3 days old. Claim-before-send, so overlapping runs can't double-send; a failed send shows on
+  the admin dashboard instead of retrying. Covered by `src/app/api/cron/call-follow-ups/route.test.ts`.
+- Questionnaire access no longer depends on email: the free-call confirmation page and the paid
+  `/booking-confirmed` page both show a "Fill out your questionnaire" step (pre-filled; on the paid page
+  it reads "already in" once submitted), and the admin dashboard's Session prep card has a "Copy
+  questionnaire link" button per client still missing it, so Richard can text/email it himself.
+- [ ] Richard to approve the follow-up email wording (`callFollowUpEmailHtml` in `lib/bookingEmails.ts`).
+- Both depend on the email provider (Blocking — infrastructure above): until `RESEND_API_KEY` /
+  `SENDGRID_API_KEY` are set, neither email is delivered.
+
+### Questionnaire builder, client edits, trainer notes (added 2026-10-09)
+- Questions are agency-editable at `/admin/content/questionnaire` (stored in `site_sections` key
+  `questionnaire_config`; rules in `lib/questionnaireConfig.ts`). The four built-in questions keep their
+  columns (reword/reorder; injuries + availability can be hidden; goals + activity level always
+  required). Custom questions (short/long/multiple choice, max 20) save to `custom_answers` with a
+  snapshot of the wording asked. Name, email, waiver and consent stay fixed in code (legal sign-off).
+- Clients edit via a signed 90-day link (`lib/questionnaireToken.ts`, own derived key + purpose field,
+  so call-booking links can't be replayed). Edits add a new version (`root_response_id`), never
+  overwrite; email can't be changed. The link is shown after submitting and copyable in admin.
+- Private trainer notes (`client_notes`, both roles) on the new client page `/admin/clients/[email]`
+  (bookings, latest questionnaire + version history, notes). Notes may hold health details — same
+  retention rule as questionnaire data.
+- Fixed a long-standing Tailwind clash: the site color was registered as `base`, so `text-base`
+  compiled to a color, not 16px. Renamed the utility to `canvas` (`bg-canvas`); the `--color-base`
+  CSS variable is unchanged.
 
 ### Verify, not confirmed broken
 - [ ] `TRAINER_NOTIFICATION_EMAIL` in production is a masked secret — confirm in the Vercel dashboard

@@ -26,12 +26,12 @@ export default async function EditBlockPage({
   if (!def) notFound();
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-16">
-      <Link href="/admin/content" className="font-body text-sm text-accent underline underline-offset-4">
+    <div className="mx-auto max-w-2xl p-4 md:p-6">
+      <Link href="/admin/content" className="font-body text-sm text-primary underline underline-offset-4">
         ← Back to homepage content
       </Link>
 
-      <h1 className="mt-4 font-display text-3xl font-extrabold text-text-primary">
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-text-primary">
         {def.label}
       </h1>
 
@@ -39,7 +39,13 @@ export default async function EditBlockPage({
         <SectionEditor
           blockId={block.id}
           schema={def.schema}
-          initialContent={block.content as Record<string, unknown>}
+          // Defaults underneath so a field added to the registry after this
+          // row was saved shows up pre-filled, instead of missing and
+          // failing the required-field check on the next save.
+          initialContent={{
+            ...(def.defaultContent as Record<string, unknown>),
+            ...(block.content as Record<string, unknown>),
+          }}
           defaultContent={def.defaultContent}
           variants={def.variants}
           currentVariant={block.variant}

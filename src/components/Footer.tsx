@@ -1,4 +1,5 @@
 import { SiInstagram, SiFacebook, SiTiktok, SiYoutube } from "react-icons/si";
+import CookieSettingsButton from "@/components/CookieSettingsButton";
 
 // Real handles/URLs pending from Richard — hrefs are "#" placeholders, not
 // invented URLs (a wrong guess either 404s or lands on a stranger's real
@@ -17,6 +18,10 @@ const SOCIAL_LINKS = [
   { name: "YouTube", href: "#", Icon: SiYoutube, color: "#FF0000" },
 ];
 
+// An icon that goes nowhere reads as broken — only render the ones with a
+// real URL, so each appears on its own once its href is filled in.
+const LIVE_SOCIAL_LINKS = SOCIAL_LINKS.filter(({ href }) => href !== "#");
+
 export default function Footer() {
   return (
     <footer className="border-t border-text-muted/20 px-6 py-10 lg:px-12">
@@ -24,18 +29,20 @@ export default function Footer() {
         <p>© {new Date().getFullYear()} Richard Parkes. All rights reserved.</p>
 
         <div className="flex items-center gap-6">
-          <nav className="flex items-center gap-5">
-            {SOCIAL_LINKS.map(({ name, href, Icon, color }) => (
-              <a
-                key={name}
-                href={href}
-                aria-label={name}
-                className="opacity-70 transition-opacity hover:opacity-100"
-              >
-                <Icon size={20} color={color} />
-              </a>
-            ))}
-          </nav>
+          {LIVE_SOCIAL_LINKS.length > 0 && (
+            <nav className="flex items-center gap-5">
+              {LIVE_SOCIAL_LINKS.map(({ name, href, Icon, color }) => (
+                <a
+                  key={name}
+                  href={href}
+                  aria-label={name}
+                  className="opacity-70 transition-opacity hover:opacity-100"
+                >
+                  <Icon size={20} color={color} />
+                </a>
+              ))}
+            </nav>
+          )}
 
           <nav className="flex items-center gap-6">
             <a href="/privacy-policy" className="hover:text-text-secondary">
@@ -44,6 +51,7 @@ export default function Footer() {
             <a href="/terms-of-service" className="hover:text-text-secondary">
               Terms of Service
             </a>
+            <CookieSettingsButton />
           </nav>
         </div>
       </div>

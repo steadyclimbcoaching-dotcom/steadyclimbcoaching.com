@@ -47,7 +47,7 @@ export default function Hero({
   return (
     <section
       ref={rootRef}
-      className="grain relative overflow-hidden px-6 pt-28 pb-20 sm:pt-36 sm:pb-28 lg:px-12"
+      className="grain relative overflow-hidden px-6 pt-28 pb-20 sm:pt-36 sm:pb-20 lg:px-12"
     >
       <div className="mx-auto grid max-w-7xl gap-12 lg:grid-cols-12 lg:items-end">
         {/* Headline — bleeds across the grid, not centered/boxed */}
@@ -93,7 +93,7 @@ export default function Hero({
           className="relative lg:col-span-4 lg:col-start-9 lg:row-start-1 lg:self-start"
         >
           <div
-            className="relative aspect-[3/4] w-full overflow-hidden bg-base"
+            className="relative aspect-[3/4] w-full overflow-hidden bg-canvas"
             style={{ clipPath: "polygon(12% 0, 100% 0, 100% 100%, 0 100%)" }}
           >
             <Image

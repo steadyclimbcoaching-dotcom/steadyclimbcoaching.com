@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { track } from "@/lib/track";
+import QuestionnaireCta from "@/components/QuestionnaireCta";
 
 interface Preview {
   name: string;
@@ -17,6 +18,7 @@ function ConfirmCallInner() {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<"idle" | "confirming" | "confirmed">("idle");
+  const [questionnairePath, setQuestionnairePath] = useState<string | null>(null);
 
   useEffect(() => {
     if (!token) return;
@@ -58,6 +60,7 @@ function ConfirmCallInner() {
         return;
       }
       track("booking_completed");
+      setQuestionnairePath(typeof data.questionnairePath === "string" ? data.questionnairePath : null);
       setStatus("confirmed");
     } catch {
       setError("Something went wrong. Please try again.");
@@ -82,6 +85,7 @@ function ConfirmCallInner() {
         <p className="mt-4 font-body text-text-secondary">
           A confirmation email is on its way.
         </p>
+        {questionnairePath && <QuestionnaireCta href={questionnairePath} />}
       </div>
     );
   }

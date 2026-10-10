@@ -9,5 +9,8 @@ export const config: VercelConfig = {
     // calendar), not once a day like the old Membership-only cadence; the
     // route itself still only touches manual/fallback checkouts >24h old.
     { path: "/api/cron/cleanup-checkouts", schedule: "*/15 * * * *" },
+    // Post-strategy-call follow-up email (book your first session). GET,
+    // like every Vercel cron (Reliability Pattern #24).
+    { path: "/api/cron/call-follow-ups", schedule: "*/15 * * * *" },
   ],
 };

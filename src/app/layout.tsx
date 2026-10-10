@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Unbounded, Fraunces } from "next/font/google";
 import "./globals.css";
+import MarketingConsent from "@/components/MarketingConsent";
 
 // Locked typography (Visual Design Direction, prompt.md): Unbounded for
 // Hero-archetype moments, Fraunces for Caregiver-toned body/prose. Only
@@ -36,8 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${unbounded.variable} ${fraunces.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-base text-text-primary">
+      <body className="min-h-full flex flex-col bg-canvas text-text-primary">
         {children}
+        <MarketingConsent />
       </body>
     </html>
   );

@@ -102,12 +102,12 @@ export default function BlockedDatesEditor({
         <button
           type="submit"
           disabled={submitting}
-          className="rounded-sm bg-accent px-4 py-2 font-display text-sm font-bold text-accent-text disabled:opacity-60"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
         >
           Block date
         </button>
       </form>
-      {error && <p className="mt-2 font-body text-sm text-red-400">{error}</p>}
+      {error && <p className="mt-2 font-body text-sm text-destructive">{error}</p>}
     </div>
   );
 }

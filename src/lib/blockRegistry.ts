@@ -169,6 +169,8 @@ export const BLOCK_REGISTRY: Record<string, BlockDefinition> = {
       { key: "headline", type: "text", label: "Headline" },
       { key: "noteText", type: "textarea", label: "Note under the price" },
       { key: "ctaLabel", type: "text", label: "CTA button label" },
+      { key: "freeCallPrompt", type: "text", label: "Free call — lead-in line" },
+      { key: "freeCallCtaLabel", type: "text", label: "Free call — link label" },
     ],
   },
 };

@@ -1,3 +1,7 @@
+// Relative (not "@/") — e2e/global-setup.ts imports this file outside the
+// app bundler, where the path alias may not resolve.
+import { CERTIFICATIONS } from "./credentials";
+
 // Every homepage section's content type + fallback default, in one plain
 // module with no "use client" directive. These used to live inside each
 // component file, but importing a named const (not the component itself)
@@ -171,8 +175,8 @@ export const DEFAULT_BIO_CONTENT: BioContent = {
   turningPointText:
     'The reason I coach isn\'t complicated. Staying healthy was never about how I looked — it was about staying around for my family, not just present, but actually there, at full strength, for a long time. That\'s the whole philosophy, really: "This is what it takes."',
   certificationsHeadline: "Certifications & Qualifications",
-  certificationsText:
-    "ISSA Certified Personal Trainer — trained in anatomy, biomechanics, client assessments, program design, basic nutrition, and training special populations.",
+  // One certification per line — Bio.tsx renders multiple lines as a list.
+  certificationsText: CERTIFICATIONS.map((c) => c.name).join("\n"),
   philosophyHeadline: "How every program is built.",
   philosophyParagraphs: [
     "There's an old story about a wrestler named Milo, who started carrying a newborn calf on his shoulders every day. As the calf grew, so did he — a little more weight than yesterday, never more than he could actually carry — until he was carrying a full-grown bull. He didn't get there in one heroic session. He got there by showing up for the small version, every day, and letting the load grow with him.",
@@ -198,10 +202,14 @@ export interface PricingContent {
   headline: string;
   noteText: string;
   ctaLabel: string;
+  freeCallPrompt: string;
+  freeCallCtaLabel: string;
 }
 
 export const DEFAULT_PRICING_CONTENT: PricingContent = {
   headline: "Become the person you were always meant to be.",
   noteText: "Pick a time that's actually open first — payment is collected when you confirm your slot.",
   ctaLabel: "Pick your time",
+  freeCallPrompt: "Not ready to commit yet?",
+  freeCallCtaLabel: "Start with a free 15-min strategy call",
 };

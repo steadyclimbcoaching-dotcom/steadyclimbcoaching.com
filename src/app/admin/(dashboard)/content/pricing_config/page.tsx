@@ -16,12 +16,12 @@ export default async function PricingConfigPage() {
   const { content } = await getSectionContent("pricing_config", DEFAULT_PRICING_CONFIG_CONTENT);
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-16">
-      <Link href="/admin/content" className="font-body text-sm text-accent underline underline-offset-4">
+    <div className="mx-auto max-w-2xl p-4 md:p-6">
+      <Link href="/admin/content" className="font-body text-sm text-primary underline underline-offset-4">
         ← Back to homepage content
       </Link>
 
-      <h1 className="mt-4 font-display text-3xl font-extrabold text-text-primary">
+      <h1 className="mt-4 text-2xl font-semibold tracking-tight text-text-primary">
         Pricing &amp; Session Config
       </h1>
 

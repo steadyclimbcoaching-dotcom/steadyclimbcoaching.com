@@ -12,8 +12,8 @@ import {
   DEFAULT_PRICING_CONTENT,
 } from "../src/lib/sectionDefaults"; // relative, not "@/" — guaranteed to
 // resolve regardless of whether Playwright's globalSetup transform honors
-// tsconfig path aliases; sectionDefaults.ts has zero imports of its own,
-// so this is safe regardless.
+// tsconfig path aliases; sectionDefaults.ts only imports ./credentials
+// (also relative, no imports of its own), so this is safe regardless.
 
 const DEFAULT_BLOCKS: { blockType: string; content: unknown }[] = [
   { blockType: "hero", content: DEFAULT_HERO_CONTENT },

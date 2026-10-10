@@ -50,6 +50,14 @@ export default defineConfig({
       // credentials.
       SENDGRID_API_KEY: "e2e-fake-key",
       SENDGRID_API_URL: "http://localhost:3101/v3/mail/send",
+      // Fake, format-valid pixel IDs so the consent gate has something to
+      // gate (e2e/marketing-consent.spec.ts aborts every vendor request).
+      NEXT_PUBLIC_GTM_ID: "GTM-E2ETEST",
+      NEXT_PUBLIC_META_PIXEL_ID: "1000000000000001",
+      NEXT_PUBLIC_MS_UET_TAG_ID: "100000001",
+      NEXT_PUBLIC_MS_CLARITY_ID: "e2etest01",
+      NEXT_PUBLIC_X_PIXEL_ID: "e2etst",
+      NEXT_PUBLIC_TIKTOK_PIXEL_ID: "E2ETEST0000000001",
     },
   },
 });

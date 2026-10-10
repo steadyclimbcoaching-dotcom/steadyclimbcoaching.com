@@ -17,7 +17,10 @@ export async function truncateTestTables() {
       blocked_dates,
       site_sections,
       page_blocks,
-      notification_failures
+      notification_failures,
+      funnel_events,
+      questionnaire_responses,
+      client_notes
     RESTART IDENTITY CASCADE
   `);
 }

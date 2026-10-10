@@ -14,8 +14,8 @@ export default async function AvailabilityAdminPage() {
   ]);
 
   return (
-    <div className="mx-auto max-w-3xl px-6 py-16">
-      <h1 className="font-display text-3xl font-extrabold text-text-primary">
+    <div className="mx-auto max-w-3xl p-4 md:p-6">
+      <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
         Availability
       </h1>
       <p className="mt-2 font-body text-sm text-text-muted">
@@ -24,14 +24,14 @@ export default async function AvailabilityAdminPage() {
       </p>
 
       <section className="mt-10">
-        <h2 className="font-display text-xl font-bold text-text-primary">
+        <h2 className="text-lg font-semibold text-text-primary">
           Weekly hours
         </h2>
         <AvailabilityRulesEditor initialRules={rules} />
       </section>
 
       <section className="mt-12">
-        <h2 className="font-display text-xl font-bold text-text-primary">
+        <h2 className="text-lg font-semibold text-text-primary">
           Blocked dates
         </h2>
         <BlockedDatesEditor initialBlockedDates={blocked} />

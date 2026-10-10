@@ -30,6 +30,14 @@ export const questionnaireResponses = pgTable(
     availability: text("availability"),
     consentBasis: text("consent_basis").notNull(), // e.g. 'questionnaire_form_submission'
     waiverSignedAt: timestamp("waiver_signed_at", { withTimezone: true }),
+    // Answers to agency-added questions (lib/questionnaireConfig.ts), each
+    // with a snapshot of the question text as it was asked — editing or
+    // deleting a question later never changes what an old answer meant.
+    customAnswers: jsonb("custom_answers").$type<{ questionId: string; label: string; answer: string }[]>(),
+    // Client edits never overwrite: each edit is a new row pointing at the
+    // FIRST version (null on that first version itself). Latest row per
+    // coalesce(root_response_id, id) is the current answer set.
+    rootResponseId: bigint("root_response_id", { mode: "number" }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -39,7 +47,27 @@ export const questionnaireResponses = pgTable(
     // linked — index what's actually queried (Reliability Patterns).
     index("idx_questionnaire_created_at").on(table.createdAt),
     index("idx_questionnaire_booking").on(table.bookingId),
+    index("idx_questionnaire_root").on(table.rootResponseId),
   ],
+);
+
+// Richard's private notes about a client (admin only, both roles) — kept
+// separate from the client's own questionnaire answers, which stay exactly
+// as the client submitted them. Keyed by lower-cased email, the only client
+// identity this app has. May contain health details: same retention rule
+// as questionnaire_responses (Cross-Cutting Requirements).
+export const clientNotes = pgTable(
+  "client_notes",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    clientEmail: text("client_email").notNull(), // stored lower-cased
+    body: text("body").notNull(),
+    authorRole: text("author_role").notNull(), // 'client' (Richard) | 'agency'
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("idx_client_notes_email_created").on(table.clientEmail, table.createdAt)],
 );
 
 // Website-only funnel analytics (Admin Dashboard, prompt.md) — visitor →
@@ -136,6 +164,10 @@ export const bookings = pgTable(
     videoJoinUrl: text("video_join_url"),
     videoMeetingId: text("video_meeting_id"), // external id, needed to cancel/update the meeting later
     questionnaireSent: boolean("questionnaire_sent").notNull().default(false),
+    // Free strategy calls only: when the post-call "book your first session"
+    // email went out (api/cron/call-follow-ups). Set BEFORE sending, so
+    // overlapping cron runs can never email the same person twice.
+    followUpSentAt: timestamp("follow_up_sent_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -167,12 +199,19 @@ export const checkoutSessions = pgTable(
     status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'expired'
     stripeCustomerId: text("stripe_customer_id"),
     bookingId: bigint("booking_id", { mode: "number" }), // the slot this checkout is paying for
+    // What Stripe actually charged (amount_total, smallest currency unit),
+    // set by the webhook on completion. Revenue KPIs sum this rather than
+    // multiplying by today's price, which goes wrong the moment the price
+    // changes. Null for checkouts completed before this column existed.
+    amountCents: integer("amount_cents"),
+    currency: text("currency"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
     completedAt: timestamp("completed_at", { withTimezone: true }),
   },
   (table) => [
+    index("idx_checkout_sessions_completed").on(table.completedAt),
     index("idx_checkout_sessions_status_created").on(
       table.status,
       table.createdAt,

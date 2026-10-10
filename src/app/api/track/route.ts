@@ -34,6 +34,10 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) {
     return NextResponse.json({ error: "invalid payload" }, { status: 400 });
   }
+  // Public, unauthenticated endpoint — cap what a caller can make us store.
+  if (parsed.data.metadata && JSON.stringify(parsed.data.metadata).length > 1000) {
+    return NextResponse.json({ error: "metadata too large" }, { status: 400 });
+  }
 
   await db.insert(funnelEvents).values({
     eventType: parsed.data.eventType,

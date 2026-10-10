@@ -2,6 +2,14 @@ import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
+// Client names come straight from a public form — escape before they go
+// into email HTML.
+export function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+const firstNameOf = (clientName: string) => escapeHtml(clientName.trim().split(/\s+/)[0] || "there");
+
 // Explicit timeZone is required here — this runs server-side, where
 // toLocaleString would otherwise use the server process's own timezone
 // (typically UTC on Vercel), not the trainer's — every session happens at
@@ -26,8 +34,8 @@ export function bookingConfirmationEmailHtml(opts: {
   joinUrl: string | null;
   questionnaireUrl?: string;
 }): string {
-  const firstName = opts.clientName.split(" ")[0];
-  const label = opts.label;
+  const firstName = firstNameOf(opts.clientName);
+  const label = escapeHtml(opts.label);
   const when = formatWhen(opts.start);
 
   return `
@@ -48,8 +56,14 @@ export function bookingConfirmationEmailHtml(opts: {
   `;
 }
 
+// Relative form for links on the site itself; absolute form for emails and
+// for links Richard copies from the admin to send by text/email.
+export function questionnairePathFor(clientEmail: string, bookingId: number): string {
+  return `/questionnaire?email=${encodeURIComponent(clientEmail)}&booking=${bookingId}`;
+}
+
 export function questionnaireUrlFor(clientEmail: string, bookingId: number): string {
-  return `${SITE_URL}/questionnaire?email=${encodeURIComponent(clientEmail)}&booking=${bookingId}`;
+  return `${SITE_URL}${questionnairePathFor(clientEmail, bookingId)}`;
 }
 
 // Discovery-call flow (api/booking/request-call): no on-site time picker for
@@ -59,7 +73,7 @@ export function callRequestEmailHtml(opts: {
   clientName: string;
   links: { slot: string; url: string }[];
 }): string {
-  const firstName = opts.clientName.split(" ")[0];
+  const firstName = firstNameOf(opts.clientName);
   const items = opts.links
     .map(({ slot, url }) => `<p><a href="${url}">${formatWhen(new Date(slot))}</a></p>`)
     .join("");
@@ -72,3 +86,31 @@ export function callRequestEmailHtml(opts: {
     <p>Talk soon,<br />Richard Parkes</p>
   `;
 }
+
+// Sent once, a couple of hours after a free strategy call ends, to anyone
+// who hasn't booked a paid session yet (api/cron/call-follow-ups). Bridges
+// the homepage's "free call → custom plan → start training" promise, which
+// nothing on the site carried past the call before.
+export function callFollowUpEmailHtml(opts: {
+  clientName: string;
+  bookUrl: string;
+  questionnaireUrl?: string;
+}): string {
+  const firstName = firstNameOf(opts.clientName);
+  return `
+    <p>Hi ${firstName},</p>
+    <p>Thanks for taking the time to talk — it was good to hear where you&rsquo;re at and where you want to get to.</p>
+    <p>The next step is your first session. That&rsquo;s where we turn what we talked about into a plan built around your body, starting from wherever you are right now.</p>
+    <p><a href="${opts.bookUrl}">Book your first session</a></p>
+    ${
+      opts.questionnaireUrl
+        ? `<p>If you haven&rsquo;t already, the short pre-session questionnaire means your first session is built around you from the first minute:</p>
+           <p><a href="${opts.questionnaireUrl}">Fill out your pre-session questionnaire</a></p>`
+        : ""
+    }
+    <p>Any questions in the meantime, just reply to this email.</p>
+    <p>Talk soon,<br />Richard Parkes</p>
+  `;
+}
+
+export const BOOK_SESSION_URL = `${SITE_URL}/#book-session`;

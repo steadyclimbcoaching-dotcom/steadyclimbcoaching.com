@@ -66,6 +66,8 @@ export async function POST(req: NextRequest) {
         completedAt: new Date(),
         stripeCustomerId:
           typeof session.customer === "string" ? session.customer : null,
+        amountCents: session.amount_total,
+        currency: session.currency,
       })
       // Second idempotency layer: only apply if not already completed.
       .where(

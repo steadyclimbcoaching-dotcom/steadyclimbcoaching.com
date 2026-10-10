@@ -1,0 +1,72 @@
+"use client";
+
+import Link from "next/link";
+import { Fragment } from "react";
+import { usePathname } from "next/navigation";
+import { SidebarTrigger } from "@/components/ui/sidebar";
+import { Separator } from "@/components/ui/separator";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import ThemeCustomizer from "@/components/admin/ThemeCustomizer";
+
+const SEGMENT_LABELS: Record<string, string> = {
+  bookings: "Bookings",
+  clients: "Clients",
+  questionnaires: "Questionnaires",
+  availability: "Availability",
+  content: "Content",
+  pricing_config: "Pricing",
+  settings: "Settings",
+  questionnaire: "Questionnaire",
+};
+
+function crumbsFor(pathname: string) {
+  const segments = pathname.replace(/^\/admin\/?/, "").split("/").filter(Boolean);
+  const crumbs = [{ href: "/admin", label: "Dashboard" }];
+  let href = "/admin";
+  for (const seg of segments) {
+    href += `/${seg}`;
+    // Numeric ids read as "Edit block"; a client page segment is their email.
+    const decoded = decodeURIComponent(seg);
+    crumbs.push({ href, label: SEGMENT_LABELS[seg] ?? (/^\d+$/.test(seg) ? "Edit block" : decoded) });
+  }
+  return crumbs;
+}
+
+export default function AdminHeader() {
+  const crumbs = crumbsFor(usePathname());
+
+  return (
+    <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <SidebarTrigger className="-ml-1" />
+      <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+      <Breadcrumb>
+        <BreadcrumbList>
+          {crumbs.map((c, i) => (
+            <Fragment key={c.href}>
+              {i > 0 && <BreadcrumbSeparator />}
+              <BreadcrumbItem>
+                {i === crumbs.length - 1 ? (
+                  <BreadcrumbPage>{c.label}</BreadcrumbPage>
+                ) : (
+                  <BreadcrumbLink asChild>
+                    <Link href={c.href}>{c.label}</Link>
+                  </BreadcrumbLink>
+                )}
+              </BreadcrumbItem>
+            </Fragment>
+          ))}
+        </BreadcrumbList>
+      </Breadcrumb>
+      <div className="ml-auto flex items-center gap-1">
+        <ThemeCustomizer />
+      </div>
+    </header>
+  );
+}

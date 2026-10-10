@@ -68,7 +68,7 @@ export default function TearSheetCard({
       }}
     >
       <div
-        className={`relative aspect-[4/5] overflow-hidden sm:col-span-2 ${
+        className={`relative aspect-[4/5] overflow-hidden sm:col-span-2 sm:aspect-auto sm:min-h-80 ${
           reverse ? "sm:order-2" : "sm:order-1"
         }`}
       >
@@ -86,7 +86,7 @@ export default function TearSheetCard({
       </div>
 
       <div
-        className={`col-span-full flex flex-col gap-6 border-t border-text-muted/10 p-6 sm:col-span-3 sm:border-t-0 lg:flex-row lg:items-center lg:justify-between ${
+        className={`col-span-full flex flex-col gap-6 border-t border-text-muted/10 p-6 sm:col-span-3 sm:p-10 sm:border-t-0 lg:flex-row lg:items-center lg:justify-between ${
           reverse ? "sm:order-1 sm:border-r" : "sm:order-2 sm:border-l"
         }`}
       >
@@ -102,8 +102,7 @@ export default function TearSheetCard({
             {entry.after}
           </p>
           <p className="mt-3 font-body text-xs text-text-muted">
-            — {entry.clientInitial}, real client story pending signed consent
-            to publish
+            — {entry.clientInitial}
           </p>
         </div>
 

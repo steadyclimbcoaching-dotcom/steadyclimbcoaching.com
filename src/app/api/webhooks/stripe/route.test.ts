@@ -78,6 +78,8 @@ const completedCheckoutEvent = {
       id: "cs_test_webhook_123",
       object: "checkout.session",
       customer: "cus_test_123",
+      amount_total: 15000,
+      currency: "usd",
     },
   },
 };
@@ -108,6 +110,9 @@ describe("POST /api/webhooks/stripe", () => {
     expect(checkout.status).toBe("completed");
     expect(checkout.stripeCustomerId).toBe("cus_test_123");
     expect(checkout.completedAt).not.toBeNull();
+    // What Stripe actually charged is recorded for the revenue KPIs.
+    expect(checkout.amountCents).toBe(15000);
+    expect(checkout.currency).toBe("usd");
 
     const [confirmedBooking] = await db.select().from(bookings).where(eq(bookings.id, booking.id));
     expect(confirmedBooking.status).toBe("confirmed");
