@@ -139,10 +139,8 @@ export default function QuestionnaireForm({
         <label className="flex items-start gap-3 font-body text-sm text-text-secondary">
           <input type="checkbox" name="waiverAccepted" required className="mt-1" />
           <span>
-            I have read and accept the liability waiver / PAR-Q.{" "}
-            <span className="text-text-muted">
-              [PLACEHOLDER — real waiver text pending insurer/counsel sign-off, see Cross-Cutting Requirements]
-            </span>
+            {/* Real waiver text still pending insurer/counsel sign-off (Cross-Cutting Requirements, prompt.md). */}
+            I have read and accept the liability waiver / PAR-Q.
           </span>
         </label>
 

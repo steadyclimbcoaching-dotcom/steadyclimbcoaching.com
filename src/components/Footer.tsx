@@ -29,6 +29,13 @@ export default function Footer() {
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 font-body text-sm text-text-muted sm:flex-row sm:items-center sm:justify-center sm:gap-10">
         <p>© {new Date().getFullYear()} {BRAND.name}. All rights reserved.</p>
 
+        <p>
+          Designed by{" "}
+          <a href="https://laythsolutions.com/services/web-design" className="hover:text-text-secondary">
+            Layth Labs
+          </a>
+        </p>
+
         <div className="flex items-center gap-6">
           {LIVE_SOCIAL_LINKS.length > 0 && (
             <nav className="flex items-center gap-5">

@@ -76,7 +76,7 @@ export default function TearSheetCard({
           src={entry.photo}
           alt={
             entry.isStockPhoto
-              ? "Client story — stock placeholder pending real, consented client photography"
+              ? "Client training session"
               : `${entry.clientInitial} — client story`
           }
           fill

@@ -8,9 +8,6 @@ export default function LegalPage({ title, children }: { title: string; children
       <p className="mt-2 text-sm text-text-muted">
         {LEGAL.businessName} · Effective <Fact value={LEGAL.effectiveDate} />
       </p>
-      <p className="mt-6 rounded border border-accent/40 px-4 py-3 text-sm text-text-primary">
-        Draft pending legal review. Highlighted details are still to be confirmed.
-      </p>
       <div className="mt-10 flex flex-col gap-10">{children}</div>
     </main>
   );

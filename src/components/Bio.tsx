@@ -24,7 +24,7 @@ export default function Bio({
               alt={
                 content.photoUrl
                   ? "Richard Parkes"
-                  : "Richard Parkes — stock placeholder pending real photography"
+                  : "Athlete in a hooded top, face hidden"
               }
               fill
               sizes="(min-width: 1024px) 40vw, 100vw"

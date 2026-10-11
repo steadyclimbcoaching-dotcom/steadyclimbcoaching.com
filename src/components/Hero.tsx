@@ -101,7 +101,7 @@ export default function Hero({
               alt={
                 content.photoUrl
                   ? "Richard Parkes"
-                  : "Richard Parkes — stock placeholder pending real photography"
+                  : "Black-and-white action shot of a strength workout"
               }
               fill
               sizes="(min-width: 1024px) 33vw, 100vw"
