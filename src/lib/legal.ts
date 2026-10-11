@@ -9,7 +9,8 @@ export const LEGAL = {
   // The contracting party.
   operator: "Richard Parkes (sole proprietor)",
   contactEmail: "info@steadyclimbcoaching.com",
-  mailingAddress: "[business mailing address]",
+  // Optional — omitted from both pages while empty.
+  mailingAddress: "",
   governingState: "New York",
   // Bump this whenever either page changes materially.
   effectiveDate: "October 11, 2026",

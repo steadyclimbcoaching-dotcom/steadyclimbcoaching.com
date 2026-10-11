@@ -147,7 +147,8 @@ export default function PrivacyPolicyPage() {
 
       <Section title="Contact">
         <p>
-          {LEGAL.businessName}, <Fact value={LEGAL.mailingAddress} />. Email: <Fact value={LEGAL.contactEmail} />.
+          {LEGAL.businessName}
+          {LEGAL.mailingAddress && <>, {LEGAL.mailingAddress}</>}. Email: <Fact value={LEGAL.contactEmail} />.
         </p>
       </Section>
     </LegalPage>

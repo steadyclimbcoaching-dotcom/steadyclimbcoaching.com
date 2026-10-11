@@ -131,8 +131,8 @@ export default function TermsOfServicePage() {
       <Section title="Changes and contact">
         <p>
           We may update these terms and will change the date at the top when we do. Changes don&rsquo;t affect sessions
-          you&rsquo;ve already paid for. Questions: <Fact value={LEGAL.contactEmail} />, or write to{" "}
-          <Fact value={LEGAL.mailingAddress} />.
+          you&rsquo;ve already paid for. Questions: <Fact value={LEGAL.contactEmail} />
+          {LEGAL.mailingAddress && <>, or write to {LEGAL.mailingAddress}</>}.
         </p>
       </Section>
     </LegalPage>
