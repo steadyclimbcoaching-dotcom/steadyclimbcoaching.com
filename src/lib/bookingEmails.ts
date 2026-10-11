@@ -1,4 +1,5 @@
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
+import { BRAND } from "@/lib/brand";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -52,7 +53,7 @@ export function bookingConfirmationEmailHtml(opts: {
            <p><a href="${opts.questionnaireUrl}">Fill out your pre-session questionnaire</a></p>`
         : ""
     }
-    <p>Talk soon,<br />Richard Parkes</p>
+    <p>Talk soon,<br />${BRAND.founder}<br />${BRAND.name}</p>
   `;
 }
 
@@ -83,7 +84,7 @@ export function callRequestEmailHtml(opts: {
     <p>Thanks for reaching out — here are a few times that are open for a free 15-minute strategy call. Click whichever works to lock it in:</p>
     ${items}
     <p>If none of these work, just reply to this email and we&rsquo;ll find another time.</p>
-    <p>Talk soon,<br />Richard Parkes</p>
+    <p>Talk soon,<br />${BRAND.founder}<br />${BRAND.name}</p>
   `;
 }
 
@@ -109,7 +110,7 @@ export function callFollowUpEmailHtml(opts: {
         : ""
     }
     <p>Any questions in the meantime, just reply to this email.</p>
-    <p>Talk soon,<br />Richard Parkes</p>
+    <p>Talk soon,<br />${BRAND.founder}<br />${BRAND.name}</p>
   `;
 }
 

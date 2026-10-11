@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BOOK_CALL_HASH } from "@/lib/bookingLinks";
+import { BRAND } from "@/lib/brand";
 
 export interface NavLink {
   id: string; // section anchor on the homepage
@@ -63,7 +64,7 @@ export default function SiteHeader({ links }: { links: NavLink[] }) {
             className="font-display text-sm font-bold tracking-wide text-text-primary"
             onClick={() => setOpen(false)}
           >
-            Richard Parkes
+            {BRAND.shortName}
           </a>
 
           <nav aria-label="Main" className="hidden items-center gap-8 md:flex">

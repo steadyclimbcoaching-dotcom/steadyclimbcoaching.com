@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { BRAND } from "@/lib/brand";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -33,9 +34,9 @@ export default function AdminLoginPage() {
     <div className="flex min-h-screen items-center justify-center bg-muted/40 px-6 py-32">
       <div className="admin-card w-full max-w-sm p-8">
         <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground">
-          RP
+          {BRAND.initials}
         </span>
-        <p className="mt-4 text-sm text-text-muted">Richard Parkes</p>
+        <p className="mt-4 text-sm text-text-muted">{BRAND.name}</p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-text-primary">
           Admin
         </h1>

@@ -1,5 +1,6 @@
 import { SiInstagram, SiFacebook, SiTiktok, SiYoutube } from "react-icons/si";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
+import { BRAND } from "@/lib/brand";
 
 // Real handles/URLs pending from Richard — hrefs are "#" placeholders, not
 // invented URLs (a wrong guess either 404s or lands on a stranger's real
@@ -26,7 +27,7 @@ export default function Footer() {
   return (
     <footer className="border-t border-text-muted/20 px-6 py-10 lg:px-12">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 font-body text-sm text-text-muted sm:flex-row sm:items-center sm:justify-center sm:gap-10">
-        <p>© {new Date().getFullYear()} Richard Parkes. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} {BRAND.name}. All rights reserved.</p>
 
         <div className="flex items-center gap-6">
           {LIVE_SOCIAL_LINKS.length > 0 && (

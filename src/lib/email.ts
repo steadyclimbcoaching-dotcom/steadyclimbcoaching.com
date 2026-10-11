@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import { BRAND, withSenderName } from "@/lib/brand";
 
 // Resend primary, SendGrid real fallback-on-send-failure (Locked Tech
 // Decisions + Reliability Patterns, prompt.md). A fallback that's only
@@ -25,7 +26,7 @@ async function sendViaResend(input: SendEmailInput): Promise<void> {
   const fromAddress = process.env.RESEND_FROM_EMAIL ?? "noreply@example.com";
 
   const { error } = await resend.emails.send({
-    from: fromAddress,
+    from: withSenderName(fromAddress),
     to: input.to,
     subject: input.subject,
     html: input.html,
@@ -51,7 +52,7 @@ async function sendViaSendGrid(input: SendEmailInput): Promise<void> {
     },
     body: JSON.stringify({
       personalizations: [{ to: [{ email: input.to }] }],
-      from: { email: fromAddress },
+      from: { email: fromAddress, name: BRAND.name },
       subject: input.subject,
       content: [{ type: "text/html", value: input.html }],
     }),

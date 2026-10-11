@@ -37,6 +37,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import type { AdminRole } from "@/lib/adminAuth";
+import { BRAND } from "@/lib/brand";
 
 interface NavItem {
   href: string;
@@ -96,10 +97,10 @@ export default function AdminSidebar({ role }: { role: AdminRole | null }) {
             <SidebarMenuButton size="lg" asChild>
               <Link href="/admin">
                 <span className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-xs font-bold text-sidebar-primary-foreground">
-                  RP
+                  {BRAND.initials}
                 </span>
                 <span className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-sm font-semibold">Richard Parkes</span>
+                  <span className="truncate text-sm font-semibold">{BRAND.shortName}</span>
                   <span className="truncate text-xs text-muted-foreground">Training admin</span>
                 </span>
               </Link>

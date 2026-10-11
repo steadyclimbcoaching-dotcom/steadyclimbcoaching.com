@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { STOCK_PHOTOS } from "@/lib/stockPhotos";
 import Reveal from "./Reveal";
+import { BRAND } from "@/lib/brand";
 import { DEFAULT_BIO_CONTENT, type BioContent } from "@/lib/sectionDefaults";
 
 export default function Bio({
@@ -36,6 +37,9 @@ export default function Bio({
           <h2 className="font-display text-3xl font-extrabold text-text-primary sm:text-4xl">
             {content.headline}
           </h2>
+          <p className="mt-2 font-body text-sm font-semibold tracking-wide text-accent uppercase">
+            {BRAND.founder} · {BRAND.founderTitle}, {BRAND.name}
+          </p>
           <p className="mt-6 font-body text-lg leading-relaxed text-text-secondary">
             {content.identityText}
           </p>

@@ -6,6 +6,7 @@ import { BLOCK_REGISTRY } from "@/lib/blockRegistry";
 import { getPricingConfig } from "@/lib/pricing";
 import type { PricingConfig } from "@/lib/pricingConfigShared";
 import { CERTIFICATIONS } from "@/lib/credentials";
+import { BRAND } from "@/lib/brand";
 
 // Admin content edits (page_blocks) must show up immediately on the next
 // request, not from a cached build — same reasoning as the admin
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
-// Person + Service JSON-LD (Cross-Cutting Requirements, prompt.md).
+// Practice (Organization) + founder (Person) + Service JSON-LD (Cross-Cutting Requirements, prompt.md).
 // Credential names come from the fixed,
 // confirmed list in lib/credentials.ts (Content Dependencies: never
 // fabricate a credential) rather than from free-text copy an admin could
@@ -24,9 +25,20 @@ function structuredData(pricing: { label: string }) {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "Organization",
+        "@id": `${SITE_URL}/#organization`,
+        name: BRAND.name,
+        alternateName: BRAND.shortName,
+        slogan: BRAND.tagline,
+        url: SITE_URL,
+        founder: { "@id": `${SITE_URL}/#founder` },
+      },
+      {
         "@type": "Person",
-        name: "Richard Parkes",
-        jobTitle: "Personal Trainer",
+        "@id": `${SITE_URL}/#founder`,
+        name: BRAND.founder,
+        jobTitle: BRAND.founderTitle,
+        worksFor: { "@id": `${SITE_URL}/#organization` },
         url: SITE_URL,
         hasCredential: CERTIFICATIONS.map((c) => ({
           "@type": "EducationalOccupationalCredential",
@@ -41,7 +53,7 @@ function structuredData(pricing: { label: string }) {
         name: pricing.label,
         url: SITE_URL,
         areaServed: "Remote and in-person",
-        provider: { "@type": "Person", name: "Richard Parkes" },
+        provider: { "@id": `${SITE_URL}/#organization` },
       },
     ],
   };

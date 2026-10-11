@@ -3,6 +3,11 @@
 > **Resolved:** the trainer's real name is **Richard Parkes** (domain: richardparkes.com). Every
 > `[Trainer Name]` placeholder token in the codebase has been replaced with the real name — this note
 > stays here as the record of when/why, not as an open item anymore.
+>
+> **Rebrand (2026-10-11):** richardparkes.com was unavailable, so the practice is branded
+> **Steady Climb Coaching** (short name "Steady Climb"), with Richard as Founder & Head Coach. The name
+> lives in one place, `src/lib/brand.ts`; Richard stays named personally in the bio, photos, email
+> sign-off and JSON-LD founder.
 
 **Role:** Act as a senior full-stack developer and UI/UX expert specializing in high-conversion,
 personal-brand fitness platforms.
@@ -576,8 +581,10 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
       are configured.
 - [ ] Stripe keys are still test-mode only (`sk_test_…`/`pk_test_…`) — swap to live-mode keys before
       accepting real payments.
-- [ ] `richardparkes.com` not yet purchased; production is still on the `*.vercel.app` subdomain. DNS
-      pointing step from Locked Tech Decisions not started.
+- [ ] Domain not yet purchased: plan is `steadyclimbcoaching.com` (main) + `steadyclimb.coach` (redirect),
+      both available as of 2026-10-11. On hold until a USPTO trademark check on "Steady Climb". Production
+      is still on the `*.vercel.app` subdomain; after purchase, set `NEXT_PUBLIC_SITE_URL`, add the domains
+      to the Vercel project, and set the sender address (`RESEND_FROM_EMAIL`) on the new domain.
 - [ ] **Cloudflare Turnstile has no real bot protection in production.** Confirmed via
       `vercel env pull --environment=production`: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is still Cloudflare's
       documented "always pass" test key (`1x00000000000000000000AA`), same as local dev — never swapped

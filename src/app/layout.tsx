@@ -1,3 +1,4 @@
+import { BRAND } from "@/lib/brand";
 import type { Metadata } from "next";
 import { Unbounded, Fraunces } from "next/font/google";
 import "./globals.css";
@@ -20,11 +21,11 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Richard Parkes — Be who you were meant to be.",
-  description:
-    "Personal training built around your body, not a generic program. Get a free strategy call with Richard Parkes.",
+  title: `${BRAND.name} — personal training with ${BRAND.founder}`,
+  description: `Personal training built around your body, not a generic program. Get a free strategy call with ${BRAND.founder}, ${BRAND.founderTitle.toLowerCase()} at ${BRAND.name}.`,
   openGraph: {
-    title: "Richard Parkes — Be who you were meant to be.",
+    title: `${BRAND.name} — ${BRAND.tagline}`,
+    siteName: BRAND.name,
     description:
       "Personal training built around your body, not a generic program.",
     type: "website",
