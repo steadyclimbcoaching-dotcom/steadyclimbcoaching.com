@@ -551,8 +551,12 @@ Verified against actual code, `.env.local`, and `vercel env ls production` — n
 spec. Grouped by severity; re-run this check before flipping the domain live.
 
 ### Blocking — content (marked `PLACEHOLDER` in code)
-- [ ] Privacy Policy (`src/app/privacy-policy/page.tsx`) — placeholder text, needs real legal review.
-- [ ] Terms of Service (`src/app/terms-of-service/page.tsx`) — placeholder text, needs real legal review.
+- [ ] Privacy Policy (`src/app/privacy-policy/page.tsx`) — full draft written 2026-10-11 from what the code
+      actually collects; needs counsel review. Operator (Richard Parkes, sole proprietor) and contact email
+      (info@steadyclimbcoaching.com) confirmed; governing law New York; effective October 11, 2026; still open: mailing address live in `src/lib/legal.ts` and render highlighted until filled in. The policy promises
+      health data is deleted 24 months after the relationship ends — no automated deletion exists yet.
+- [ ] Terms of Service (`src/app/terms-of-service/page.tsx`) — full draft written 2026-10-11; needs counsel
+      review. Cancellation window confirmed as 24 hours (`src/lib/legal.ts`).
 - [ ] Liability waiver (`src/app/questionnaire/page.tsx:135`) — placeholder, needs insurer/counsel
       sign-off.
 - [ ] Session pricing (`src/lib/pricingConfigShared.ts`) — `$150` is marked `PLACEHOLDER`, not a
