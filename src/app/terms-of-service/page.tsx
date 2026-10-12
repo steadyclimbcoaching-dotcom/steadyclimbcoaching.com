@@ -31,11 +31,11 @@ export default function TermsOfServicePage() {
         </p>
       </Section>
 
-      <Section title="Health screening and safety">
+      <Section id="health-screening" title="Health screening and safety">
         <List>
           <li>
-            Before your first paid session you must complete our questionnaire and accept the liability waiver and
-            physical activity readiness questions (PAR-Q). Answer them honestly and completely.
+            Before your first paid session you must complete our questionnaire, including its health questions, and
+            accept these terms. Answer honestly and completely.
           </li>
           <li>Tell us straight away about any change in your health, injuries or medication.</li>
           <li>
@@ -82,10 +82,10 @@ export default function TermsOfServicePage() {
         </p>
       </Section>
 
-      <Section title="Assumption of risk">
+      <Section id="assumption-of-risk" title="Assumption of risk">
         <p>
-          Exercise carries a risk of injury. By training with us you accept that risk, as set out in the waiver you sign
-          before your first session. Nothing in these terms limits liability that can&rsquo;t be limited by law, including
+          Exercise carries a risk of injury. By training with us you accept that risk, and you confirm it on the
+          questionnaire before your first session. Nothing in these terms limits liability that can&rsquo;t be limited by law, including
           for gross negligence or willful misconduct.
         </p>
       </Section>

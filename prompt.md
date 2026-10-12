@@ -558,8 +558,9 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
       health data is deleted 24 months after the relationship ends — no automated deletion exists yet.
 - [ ] Terms of Service (`src/app/terms-of-service/page.tsx`) — full draft written 2026-10-11; needs counsel
       review. Cancellation window confirmed as 24 hours (`src/lib/legal.ts`).
-- [ ] Liability waiver (`src/app/questionnaire/page.tsx:135`) — placeholder, needs insurer/counsel
-      sign-off.
+- [ ] Liability waiver / PAR-Q — still no dedicated waiver. Interim (2026-10-11): the questionnaire checkbox
+      (`src/components/questionnaire/QuestionnaireForm.tsx`) links to the Terms' health-screening and
+      assumption-of-risk sections. A real waiver needs insurer/counsel sign-off.
 - [ ] Session pricing (`src/lib/pricingConfigShared.ts`) — `$150` is marked `PLACEHOLDER`, not a
       confirmed real price.
 - [ ] Social media links (`src/components/Footer.tsx`) — Instagram/Facebook/TikTok/YouTube all still

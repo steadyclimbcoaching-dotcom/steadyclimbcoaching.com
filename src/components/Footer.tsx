@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SiInstagram, SiFacebook, SiTiktok, SiYoutube } from "react-icons/si";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
 import { BRAND } from "@/lib/brand";
@@ -25,9 +26,15 @@ const LIVE_SOCIAL_LINKS = SOCIAL_LINKS.filter(({ href }) => href !== "#");
 
 export default function Footer() {
   return (
-    <footer className="border-t border-text-muted/20 px-6 py-10 lg:px-12">
+    <footer className="mt-auto border-t border-text-muted/20 px-6 py-10 lg:px-12">
       <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 font-body text-sm text-text-muted sm:flex-row sm:items-center sm:justify-center sm:gap-10">
-        <p>© {new Date().getFullYear()} {BRAND.name}. All rights reserved.</p>
+        <p>
+          © {new Date().getFullYear()}{" "}
+          <Link href="/" className="hover:text-text-secondary">
+            {BRAND.name}
+          </Link>
+          . All rights reserved.
+        </p>
 
         <p>
           Designed by{" "}

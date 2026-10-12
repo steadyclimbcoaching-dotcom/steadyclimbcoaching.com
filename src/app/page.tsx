@@ -1,5 +1,4 @@
 import PageTracker from "@/components/PageTracker";
-import Footer from "@/components/Footer";
 import SiteHeader, { type NavLink } from "@/components/SiteHeader";
 import { getAllBlocks, type PageBlockRow } from "@/lib/pageBlocks";
 import { BLOCK_REGISTRY } from "@/lib/blockRegistry";
@@ -119,7 +118,6 @@ export default async function Home() {
       <main id="top" className="flex-1">
         {visible.map((block) => renderBlock(block, pricing, anchorFor.get(block.id)))}
       </main>
-      <Footer />
     </>
   );
 }

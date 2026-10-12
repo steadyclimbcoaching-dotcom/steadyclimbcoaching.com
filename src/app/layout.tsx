@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { Unbounded, Fraunces } from "next/font/google";
 import "./globals.css";
 import MarketingConsent from "@/components/MarketingConsent";
+import Footer from "@/components/Footer";
+import PublicOnly from "@/components/PublicOnly";
 
 // Locked typography (Visual Design Direction, prompt.md): Unbounded for
 // Hero-archetype moments, Fraunces for Caregiver-toned body/prose. Only
@@ -40,6 +42,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-canvas text-text-primary">
         {children}
+        {/* Site-wide footer (designer credit, legal links) on every public page. */}
+        <PublicOnly>
+          <Footer />
+        </PublicOnly>
         <MarketingConsent />
       </body>
     </html>

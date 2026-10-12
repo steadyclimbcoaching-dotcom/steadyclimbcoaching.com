@@ -139,8 +139,17 @@ export default function QuestionnaireForm({
         <label className="flex items-start gap-3 font-body text-sm text-text-secondary">
           <input type="checkbox" name="waiverAccepted" required className="mt-1" />
           <span>
-            {/* Real waiver text still pending insurer/counsel sign-off (Cross-Cutting Requirements, prompt.md). */}
-            I have read and accept the liability waiver / PAR-Q.
+            {/* Interim wording: points at Terms sections that exist until a dedicated waiver / PAR-Q gets
+                insurer/counsel sign-off (Cross-Cutting Requirements, prompt.md). */}
+            I have read and agree to the{" "}
+            <a href="/terms-of-service#health-screening" target="_blank" className="text-text-primary underline underline-offset-4">
+              health screening
+            </a>{" "}
+            and{" "}
+            <a href="/terms-of-service#assumption-of-risk" target="_blank" className="text-text-primary underline underline-offset-4">
+              assumption of risk
+            </a>{" "}
+            terms, confirm my answers above are accurate, and understand that exercise carries a risk of injury.
           </span>
         </label>
 

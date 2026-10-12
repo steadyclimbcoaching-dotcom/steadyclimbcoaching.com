@@ -13,9 +13,9 @@ export default function LegalPage({ title, children }: { title: string; children
   );
 }
 
-export function Section({ title, children }: { title: string; children: React.ReactNode }) {
+export function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section>
+    <section id={id} className="scroll-mt-24">
       <h2 className="font-display text-xl font-bold text-text-primary">{title}</h2>
       <div className="mt-3 flex flex-col gap-3">{children}</div>
     </section>
