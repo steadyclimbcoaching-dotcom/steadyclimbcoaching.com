@@ -1,14 +1,12 @@
 import { expect, test } from "@playwright/test";
+import { signInAs } from "./adminSession";
 
 // Verifies the agency/client role split actually works end-to-end (
 // canvas-block-builder design doc): agency can add a block and it appears
 // on the public homepage; client cannot see add/remove controls at all.
 test.describe("admin block builder", () => {
   test("agency can add a block and it renders on the public homepage", async ({ page }) => {
-    await page.goto("/admin/login");
-    await page.getByPlaceholder("Password").fill(process.env.E2E_AGENCY_PASSWORD!);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL("**/admin");
+    await signInAs(page, "agency");
 
     await page.goto("/admin/content");
     await expect(page.getByRole("button", { name: "+ Add block" })).toBeVisible();
@@ -33,10 +31,7 @@ test.describe("admin block builder", () => {
   });
 
   test("hide/show toggle updates the badge in place, without a reload", async ({ page }) => {
-    await page.goto("/admin/login");
-    await page.getByPlaceholder("Password").fill(process.env.E2E_AGENCY_PASSWORD!);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL("**/admin");
+    await signInAs(page, "agency");
 
     await page.goto("/admin/content");
     const firstRow = page.locator(".admin-card > div").first();
@@ -52,10 +47,7 @@ test.describe("admin block builder", () => {
   });
 
   test("client role cannot reach content editing at all", async ({ page }) => {
-    await page.goto("/admin/login");
-    await page.getByPlaceholder("Password").fill(process.env.E2E_CLIENT_PASSWORD!);
-    await page.getByRole("button", { name: "Sign in" }).click();
-    await page.waitForURL("**/admin");
+    await signInAs(page, "client");
 
     // No nav link into the section at all.
     await expect(page.getByRole("link", { name: "Content" })).toHaveCount(0);

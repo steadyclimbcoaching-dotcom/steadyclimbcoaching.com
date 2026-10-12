@@ -1,15 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { signInAs } from "./adminSession";
 
-async function signIn(page: Page, password: string) {
-  await page.goto("/admin/login");
-  await page.getByPlaceholder("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL("**/admin");
-}
 
 test.describe("questionnaire builder", () => {
   test("agency adds a custom question and it appears on the public form", async ({ page }) => {
-    await signIn(page, process.env.E2E_AGENCY_PASSWORD!);
+    await signInAs(page, "agency");
     await page.goto("/admin/questionnaires/edit");
     await page.getByRole("button", { name: "Add question" }).click();
     const label = "E2E — favourite training day?";
@@ -28,7 +23,7 @@ test.describe("questionnaire builder", () => {
   });
 
   test("the client role (Richard) can open the question editor from Questionnaires", async ({ page }) => {
-    await signIn(page, process.env.E2E_CLIENT_PASSWORD!);
+    await signInAs(page, "client");
     await page.goto("/admin/questionnaires");
     await page.getByRole("link", { name: "Edit questions" }).click();
     await expect(page.getByRole("heading", { name: "Pre-session questionnaire" })).toBeVisible();
@@ -39,7 +34,7 @@ test.describe("questionnaire builder", () => {
   });
 
   test("the client role (Richard) can manage availability", async ({ page }) => {
-    await signIn(page, process.env.E2E_CLIENT_PASSWORD!);
+    await signInAs(page, "client");
     await page.getByRole("link", { name: "Availability", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Availability" })).toBeVisible();
     await expect(page.getByText("TRAINER_TIMEZONE")).toHaveCount(0);

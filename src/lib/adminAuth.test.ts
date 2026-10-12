@@ -29,6 +29,13 @@ describe("session tokens", () => {
     expect(getSessionRole(oldFormatToken)).toBeNull();
   });
 
+  it("rejects a session signed by the pre-MFA login", () => {
+    const expires = Date.now() + 60_000;
+    const payload = `agency.${expires}`;
+    const signature = crypto.createHmac("sha256", process.env.ADMIN_SESSION_SECRET!).update(payload).digest("hex");
+    expect(isValidSessionToken(`${payload}.${signature}`)).toBe(false);
+  });
+
   it("rejects an expired token", () => {
     const expires = Date.now() - 1000;
     const payload = `client.${expires}`;
