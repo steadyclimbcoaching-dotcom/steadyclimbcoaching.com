@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createsMeetingLink } from "@/lib/meetingFormat";
 import { after } from "next/server";
 import { z } from "zod";
 import { eq } from "drizzle-orm";
@@ -79,7 +80,7 @@ export async function POST(req: NextRequest) {
   after(async () => {
     const sessionTypes = await getSessionTypes();
     let joinUrl: string | null = null;
-    if (payload.videoProvider !== "in_person") {
+    if (createsMeetingLink(payload.videoProvider)) {
       try {
         const meeting =
           payload.videoProvider === "zoom"
@@ -112,6 +113,7 @@ export async function POST(req: NextRequest) {
         start: booking.scheduledStart,
         label: sessionTypes.discovery_call.label,
         joinUrl,
+        meetingFormat: payload.videoProvider,
         // Before the call, so Richard walks in already knowing their goals
         // and injuries — the "custom plan" step starts on the call itself.
         questionnaireUrl: questionnaireUrlFor(payload.email, booking.id),

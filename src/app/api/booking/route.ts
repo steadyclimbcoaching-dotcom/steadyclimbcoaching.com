@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { z } from "zod";
+import { MEETING_FORMATS, createsMeetingLink, type MeetingFormat } from "@/lib/meetingFormat";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { bookings, checkoutSessions } from "@/lib/db/schema";
@@ -21,7 +22,7 @@ const bodySchema = z.object({
   startTime: z.string(),
   clientName: z.string().min(1).max(200),
   clientEmail: z.email(),
-  videoProvider: z.enum(["zoom", "google_meet", "in_person"]).optional(),
+  videoProvider: z.enum(MEETING_FORMATS).optional(),
 });
 
 // The self-built booking calendar (replaces Calendly). Availability is
@@ -44,11 +45,11 @@ export async function POST(req: NextRequest) {
   const start = new Date(startTime);
   const sessionTypes = await getSessionTypes();
 
-  let videoProviderToStore: "zoom" | "google_meet" | "in_person" | null = null;
+  let videoProviderToStore: MeetingFormat | null = null;
   if (videoProvider === "zoom" && isZoomConfigured()) videoProviderToStore = "zoom";
   else if (videoProvider === "google_meet" && (await isGoogleMeetConfigured()))
     videoProviderToStore = "google_meet";
-  else if (videoProvider === "in_person") videoProviderToStore = "in_person";
+  else if (videoProvider === "in_person" || videoProvider === "online") videoProviderToStore = videoProvider;
 
   if (type === "discovery_call") {
     let inserted;
@@ -92,6 +93,7 @@ export async function POST(req: NextRequest) {
           start,
           label: sessionTypes.discovery_call.label,
           joinUrl,
+          meetingFormat: videoProviderToStore,
         }),
       });
       if (!result.success) {
@@ -177,14 +179,14 @@ export async function POST(req: NextRequest) {
 
 async function createVideoMeetingIfNeeded(opts: {
   bookingId: number;
-  provider: "zoom" | "google_meet" | "in_person" | null;
+  provider: MeetingFormat | null;
   topic: string;
   start: Date;
   end: Date;
   durationMinutes: number;
   attendeeEmail: string;
 }): Promise<string | null> {
-  if (!opts.provider || opts.provider === "in_person") return null;
+  if (!createsMeetingLink(opts.provider)) return null;
 
   try {
     if (opts.provider === "zoom") {

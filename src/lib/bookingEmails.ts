@@ -28,11 +28,21 @@ export function formatWhen(start: Date): string {
   });
 }
 
+// In-person bookings used to be told a video link was on its way.
+function meetingLine(joinUrl: string | null, meetingFormat: string | null | undefined): string {
+  if (joinUrl) return `<p><a href="${joinUrl}">Join the call</a></p>`;
+  if (meetingFormat === "in_person") {
+    return `<p>We&rsquo;ll meet in person — I&rsquo;ll confirm where with you before we meet.</p>`;
+  }
+  return `<p>I&rsquo;ll email you a video link before we meet — if you don&rsquo;t see it, reply to this email.</p>`;
+}
+
 export function bookingConfirmationEmailHtml(opts: {
   clientName: string;
   start: Date;
   label: string;
   joinUrl: string | null;
+  meetingFormat?: string | null;
   questionnaireUrl?: string;
 }): string {
   const firstName = firstNameOf(opts.clientName);
@@ -42,11 +52,7 @@ export function bookingConfirmationEmailHtml(opts: {
   return `
     <p>Hi ${firstName},</p>
     <p>You&rsquo;re booked for your <strong>${label}</strong> on <strong>${when}</strong>.</p>
-    ${
-      opts.joinUrl
-        ? `<p><a href="${opts.joinUrl}">Join the call</a></p>`
-        : `<p>The video link will follow shortly — if you don&rsquo;t see it before we meet, reply to this email.</p>`
-    }
+    ${meetingLine(opts.joinUrl, opts.meetingFormat)}
     ${
       opts.questionnaireUrl
         ? `<p>Before we meet, I&rsquo;d love to know a bit more about you and your goals — it only takes a couple minutes, and it means our time together is built around you from the start.</p>

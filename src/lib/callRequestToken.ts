@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import type { MeetingFormat } from "@/lib/meetingFormat";
 
 // Stateless, HMAC-signed magic links for the discovery-call email flow
 // (api/booking/request-call → email → confirm-call) — no DB row needed
@@ -9,7 +10,7 @@ import crypto from "node:crypto";
 export interface CallRequestPayload {
   email: string;
   name: string;
-  videoProvider: "zoom" | "google_meet" | "in_person";
+  videoProvider: MeetingFormat;
   slot: string; // ISO instant
   exp: number; // unix seconds
 }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { MEETING_FORMATS, type MeetingFormat } from "@/lib/meetingFormat";
 import { getAvailableSlots } from "@/lib/availability";
 import { createCallRequestToken } from "@/lib/callRequestToken";
 import { callRequestEmailHtml } from "@/lib/bookingEmails";
@@ -16,7 +17,7 @@ const LINK_VALID_HOURS = 72;
 const bodySchema = z.object({
   clientName: z.string().min(1).max(200),
   clientEmail: z.email(),
-  videoProvider: z.enum(["zoom", "google_meet", "in_person"]).optional(),
+  videoProvider: z.enum(MEETING_FORMATS).optional(),
 });
 
 // Discovery-call request flow: no on-site time picker for this session
@@ -36,7 +37,7 @@ export async function POST(req: NextRequest) {
 
   const { clientName, clientEmail, videoProvider } = parsed.data;
 
-  let videoProviderToStore: "zoom" | "google_meet" | "in_person" = "in_person";
+  let videoProviderToStore: MeetingFormat = videoProvider === "online" ? "online" : "in_person";
   if (videoProvider === "zoom" && isZoomConfigured()) videoProviderToStore = "zoom";
   else if (videoProvider === "google_meet" && (await isGoogleMeetConfigured()))
     videoProviderToStore = "google_meet";
