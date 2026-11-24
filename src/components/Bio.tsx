@@ -9,6 +9,8 @@ export default function Bio({
 }: {
   content?: BioContent;
 }) {
+  const paragraphs =
+    content.paragraphs ?? [content.identityText, content.turningPointText].filter((p): p is string => Boolean(p));
   const certifications = content.certificationsText
     .split("\n")
     .map((line) => line.trim())
@@ -40,11 +42,25 @@ export default function Bio({
           <p className="mt-2 font-body text-sm font-semibold tracking-wide text-accent uppercase">
             {BRAND.founder} · {BRAND.founderTitle}, {BRAND.name}
           </p>
-          <p className="mt-6 font-body text-lg leading-relaxed text-text-secondary">
-            {content.identityText}
-          </p>
-          <p className="mt-4 font-body text-lg leading-relaxed text-text-secondary">
-            {content.turningPointText}
+          {paragraphs.map((p, i) => (
+            <p
+              key={i}
+              className={`${i === 0 ? "mt-6" : "mt-4"} font-body text-lg leading-relaxed text-text-secondary`}
+            >
+              {p}
+            </p>
+          ))}
+
+          <p className="mt-6 font-body text-text-secondary">
+            <a href={BRAND.phoneHref} className="font-semibold text-accent hover:text-text-primary">
+              {BRAND.phone}
+            </a>
+            <span aria-hidden="true" className="mx-3 text-text-muted">
+              ·
+            </span>
+            <a href={`mailto:${BRAND.email}`} className="font-semibold text-accent hover:text-text-primary">
+              {BRAND.email}
+            </a>
           </p>
 
           {/* Certifications — the authority half of Guide status alongside
@@ -58,12 +74,9 @@ export default function Bio({
             {/* One per line reads as a list; older single-line text (and any
                 admin edit written as a sentence) still renders as a paragraph. */}
             {certifications.length > 1 ? (
-              <ul className="mt-3 grid gap-2 font-body text-text-secondary sm:grid-cols-2">
+              <ul className="mt-3 grid list-disc gap-2 pl-5 font-body text-text-secondary marker:text-accent sm:grid-cols-2 sm:gap-x-10">
                 {certifications.map((c) => (
-                  <li key={c} className="flex items-start gap-2">
-                    <span className="mt-1 text-accent" aria-hidden="true">—</span>
-                    {c}
-                  </li>
+                  <li key={c}>{c}</li>
                 ))}
               </ul>
             ) : (

@@ -81,7 +81,7 @@ export function callRequestEmailHtml(opts: {
 
   return `
     <p>Hi ${firstName},</p>
-    <p>Thanks for reaching out — here are a few times that are open for a free 15-minute strategy call. Click whichever works to lock it in:</p>
+    <p>Thanks for reaching out — here are a few times that are open for a free 15-min strategy call. Click whichever works to lock it in:</p>
     ${items}
     <p>If none of these work, just reply to this email and we&rsquo;ll find another time.</p>
     <p>Talk soon,<br />${BRAND.founder}<br />${BRAND.name}</p>

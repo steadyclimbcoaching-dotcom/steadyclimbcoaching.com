@@ -34,12 +34,12 @@ export default function ROICalculator({
           className="mt-4 w-full accent-accent"
         />
         <p className="mt-2 font-display text-2xl font-extrabold text-accent">
-          ${monthlySpend}/mo
+          ${monthlySpend.toLocaleString("en-US")}/mo
         </p>
 
         <p className="mt-8 font-body text-lg text-text-primary">
           Over a year, that&rsquo;s{" "}
-          <span className="font-semibold text-accent">${yearlyTotal}</span> —
+          <span className="font-semibold text-accent">${yearlyTotal.toLocaleString("en-US")}</span> —
           spent on things that won&rsquo;t change how you feel a year from
           now. The real cost of staying the same isn&rsquo;t the money. It&rsquo;s
           another year.

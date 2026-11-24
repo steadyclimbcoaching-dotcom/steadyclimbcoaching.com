@@ -64,7 +64,7 @@ export default function SiteHeader({ links }: { links: NavLink[] }) {
             className="font-display text-sm font-bold tracking-wide text-text-primary"
             onClick={() => setOpen(false)}
           >
-            {BRAND.shortName}
+            {BRAND.name}
           </a>
 
           <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
@@ -84,7 +84,7 @@ export default function SiteHeader({ links }: { links: NavLink[] }) {
               href={BOOK_CALL_HASH}
               className="rounded-sm bg-accent px-4 py-2 font-display text-xs font-bold text-accent-text"
             >
-              Free Strategy Call
+              Free strategy call
             </a>
           </nav>
 
@@ -131,7 +131,7 @@ export default function SiteHeader({ links }: { links: NavLink[] }) {
             onClick={() => setOpen(false)}
             className="mt-5 flex w-full items-center justify-center rounded-sm bg-accent px-6 py-3 font-display text-sm font-bold text-accent-text"
           >
-            Get Your Free Strategy Call
+            Get your free strategy call
           </a>
         </nav>
       )}

@@ -100,7 +100,7 @@ export default function AdminSidebar({ role }: { role: AdminRole | null }) {
                   {BRAND.initials}
                 </span>
                 <span className="grid flex-1 text-left leading-tight">
-                  <span className="truncate text-sm font-semibold">{BRAND.shortName}</span>
+                  <span className="truncate text-sm font-semibold">{BRAND.name}</span>
                   <span className="truncate text-xs text-muted-foreground">Training admin</span>
                 </span>
               </Link>

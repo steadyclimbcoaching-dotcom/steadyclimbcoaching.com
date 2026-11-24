@@ -142,8 +142,7 @@ export const BLOCK_REGISTRY: Record<string, BlockDefinition> = {
         defaultUrl: STOCK_PHOTOS.bio,
       },
       { key: "headline", type: "text", label: "Headline" },
-      { key: "identityText", type: "textarea", label: "Identity paragraph" },
-      { key: "turningPointText", type: "textarea", label: "Turning-point paragraph" },
+      { key: "paragraphs", type: "string-list", label: "About paragraphs" },
       { key: "certificationsHeadline", type: "text", label: "Certifications label" },
       { key: "certificationsText", type: "textarea", label: "Certifications" },
       { key: "philosophyHeadline", type: "text", label: "Philosophy heading" },
@@ -171,6 +170,18 @@ export const BLOCK_REGISTRY: Record<string, BlockDefinition> = {
       { key: "ctaLabel", type: "text", label: "CTA button label" },
       { key: "freeCallPrompt", type: "text", label: "Free call — lead-in line" },
       { key: "freeCallCtaLabel", type: "text", label: "Free call — link label" },
+      { key: "ratesHeadline", type: "text", label: "Packages — heading" },
+      {
+        key: "rates",
+        type: "object-list",
+        label: "Packages and plans (set up on the free call)",
+        itemFields: [
+          { key: "label", type: "text", label: "Name" },
+          { key: "price", type: "text", label: "Price (e.g. \"$550/month\")" },
+          { key: "detail", type: "text", label: "Detail (optional)" },
+        ],
+      },
+      { key: "ratesNote", type: "textarea", label: "Packages — note" },
     ],
   },
 };

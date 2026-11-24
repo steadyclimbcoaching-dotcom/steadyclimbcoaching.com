@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import Image from "next/image";
 import { gsap, splitWords } from "@/lib/gsap";
 import { STOCK_PHOTOS } from "@/lib/stockPhotos";
 import { DEFAULT_HERO_CONTENT, type HeroContent } from "@/lib/sectionDefaults";
+import { BRAND } from "@/lib/brand";
 
 export default function Hero({
   content = DEFAULT_HERO_CONTENT,
@@ -53,18 +54,24 @@ export default function Hero({
         {/* Headline — bleeds across the grid, not centered/boxed */}
         <div className="lg:col-span-8 lg:col-start-1">
           <h1 className="font-display text-[13vw] leading-[0.95] font-extrabold tracking-tight text-text-primary sm:text-[9vw] lg:text-[6.5vw]">
+            {/* Real spaces between the word spans, not just margin — without
+                them the headline copies, translates and reads aloud as one
+                run-together word ("Bewhoyouweremeanttobe"). */}
             {words.map((word, i) => (
-              <span
-                key={i}
-                ref={(el) => {
-                  wordRefs.current[i] = el;
-                }}
-                className="mr-[0.2em] inline-block"
-              >
-                {word}
-              </span>
+              <Fragment key={i}>
+                {i > 0 && " "}
+                <span
+                  ref={(el) => {
+                    wordRefs.current[i] = el;
+                  }}
+                  className="inline-block"
+                >
+                  {word}
+                </span>
+              </Fragment>
             ))}
           </h1>
+          <p className="mt-6 font-body text-base text-text-secondary sm:text-lg">{BRAND.serviceArea}.</p>
 
           <div ref={ctaRef} className="mt-10">
             <a
@@ -75,11 +82,12 @@ export default function Hero({
             </a>
 
             {/* A Simple Plan, visibly near the primary CTA (Messaging, prompt.md) */}
-            <ol className="mt-6 flex flex-col gap-1 font-body text-sm text-text-secondary sm:flex-row sm:gap-6">
+            {/* The list's own numbering only — a typed "1." on top of it showed
+                twice ("1. 1. Get your free strategy call") anywhere the native
+                marker survives, e.g. when the page is copied. */}
+            <ol className="mt-6 flex list-inside list-decimal flex-col gap-1 font-body text-sm text-text-secondary marker:text-accent sm:flex-row sm:gap-6">
               {content.planSteps.map((step, i) => (
-                <li key={i}>
-                  <span className="text-accent">{i + 1}.</span> {step}
-                </li>
+                <li key={i}>{step}</li>
               ))}
             </ol>
           </div>
