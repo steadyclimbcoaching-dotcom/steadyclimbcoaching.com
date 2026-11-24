@@ -705,6 +705,24 @@ spec. Grouped by severity; re-run this check before flipping the domain live.
   compiled to a color, not 16px. Renamed the utility to `canvas` (`bg-canvas`); the `--color-base`
   CSS variable is unchanged.
 
+### Admin two-step sign-in (added 2026-10-11)
+
+Both admin logins need a 6-digit authenticator code after the password (`src/lib/totp.ts`,
+`src/lib/adminMfa.ts`, `src/app/api/admin/login/*`). Enrollments and failure counters live in
+`integration_settings` (`mfa:<role>`, `login_fail:*`) — no schema change.
+
+- [ ] **On deploy:** every existing admin session stops working (session tokens are now signed as `mfa1`),
+      and each login is taken through authenticator setup on its next sign-in. Tell Richard first; his
+      checklist has the steps.
+- Lockout: 5 wrong passwords/codes per IP, or 10 wrong codes per login from anywhere, blocks for 15 min.
+- Richard lost his phone and backup codes → agency resets him in Settings → Two-step sign-in.
+- **Agency lost its authenticator and backup codes** → delete its enrollment directly in the production
+  database (Neon console SQL editor, or `psql` with the production `DATABASE_URL`):
+  `DELETE FROM integration_settings WHERE key = 'mfa:agency';` — the next agency sign-in runs setup again.
+  A lockout clears itself after 15 min, or now with `DELETE FROM integration_settings WHERE key LIKE 'login_fail:%';`.
+- Rotating `ADMIN_SESSION_SECRET` also invalidates both enrollments (their keys derive from it): both
+  logins go back through setup.
+
 ### Verify, not confirmed broken
 - [ ] `TRAINER_NOTIFICATION_EMAIL` in production is a masked secret — confirm in the Vercel dashboard
       that it's a real address, not the local `.env.local`'s literal `trainer@example.com` placeholder.

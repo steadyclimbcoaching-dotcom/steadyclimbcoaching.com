@@ -48,6 +48,8 @@ export default async function globalSetup() {
         notification_failures
       RESTART IDENTITY CASCADE
     `;
+    // Two-step sign-in starts fresh each run (admin-mfa.spec.ts sets it up).
+    await sql`DELETE FROM integration_settings WHERE key LIKE 'mfa:%' OR key LIKE 'login_fail:%'`;
     for (let dayOfWeek = 0; dayOfWeek < 7; dayOfWeek++) {
       await sql`
         INSERT INTO availability_rules (day_of_week, start_minutes, end_minutes, active)

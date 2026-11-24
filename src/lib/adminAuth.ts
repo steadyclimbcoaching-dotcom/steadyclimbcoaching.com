@@ -37,15 +37,31 @@ export async function verifyAgencyPassword(password: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
 
+// Signed-payload version. Bumped when MFA arrived ("mfa1"), so sessions
+// issued by the old password-only login stopped validating at that deploy
+// and everyone signed in again through the code step.
+const TOKEN_VERSION = "mfa1";
+
+function sign(role: string, expires: string): string {
+  return crypto.createHmac("sha256", getSessionSecret()).update(`${TOKEN_VERSION}:${role}.${expires}`).digest("hex");
+}
+
 /** Signed, expiring session token — HMAC over "role.expiry". The role is
  * inside the signed payload (not just alongside it), so it can't be
- * tampered with independently of the signature. */
+ * tampered with independently of the signature. Only issued once both the
+ * password and the authenticator code (api/admin/login/verify) check out. */
 export function createSessionToken(role: AdminRole): string {
-  const expires = Date.now() + SESSION_TTL_MS;
-  const payload = `${role}.${expires}`;
-  const signature = crypto.createHmac("sha256", getSessionSecret()).update(payload).digest("hex");
-  return `${payload}.${signature}`;
+  const expires = String(Date.now() + SESSION_TTL_MS);
+  return `${role}.${expires}.${sign(role, expires)}`;
 }
+
+export const SESSION_COOKIE_OPTIONS = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax" as const,
+  path: "/",
+  maxAge: SESSION_TTL_MS / 1000,
+};
 
 function parseToken(
   token: string | undefined,
@@ -58,10 +74,7 @@ function parseToken(
   const expires = Number(expiresStr);
   if (!Number.isFinite(expires)) return null;
 
-  const expected = crypto
-    .createHmac("sha256", getSessionSecret())
-    .update(`${role}.${expiresStr}`)
-    .digest("hex");
+  const expected = sign(role, expiresStr);
 
   try {
     if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {

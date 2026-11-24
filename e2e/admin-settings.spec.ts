@@ -1,15 +1,10 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import { signInAs } from "./adminSession";
 
-async function signIn(page: Page, password: string) {
-  await page.goto("/admin/login");
-  await page.getByPlaceholder("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await page.waitForURL("**/admin");
-}
 
 test.describe("admin settings", () => {
   test("agency can save a pixel ID, and a malformed one is rejected", async ({ page }) => {
-    await signIn(page, process.env.E2E_AGENCY_PASSWORD!);
+    await signInAs(page, "agency");
     await page.getByRole("link", { name: "Settings" }).click();
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
 
@@ -33,7 +28,7 @@ test.describe("admin settings", () => {
   });
 
   test("client role has no Settings link and can't reach the page or its API", async ({ page }) => {
-    await signIn(page, process.env.E2E_CLIENT_PASSWORD!);
+    await signInAs(page, "client");
     await expect(page.getByRole("link", { name: "Settings" })).toHaveCount(0);
     await page.goto("/admin/settings");
     await expect(page).toHaveURL(/\/admin$/);
