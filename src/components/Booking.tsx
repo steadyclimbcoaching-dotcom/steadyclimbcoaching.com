@@ -6,6 +6,7 @@ import MonthCalendar from "@/components/booking/MonthCalendar";
 import Reveal from "@/components/Reveal";
 import { DEFAULT_PRICING_CONFIG, type PricingConfig } from "@/lib/pricingConfigShared";
 import { DEFAULT_BOOKING_CONTENT, type BookingContent } from "@/lib/sectionDefaults";
+import type { MeetingFormat } from "@/lib/meetingFormat";
 import { BOOK_CALL_HASH, BOOK_SESSION_HASH } from "@/lib/bookingLinks";
 
 type SessionType = "discovery_call" | "training_session";
@@ -15,7 +16,7 @@ interface DaySlots {
   slots: string[];
 }
 
-type VideoChoice = "zoom" | "google_meet" | "in_person";
+type VideoChoice = MeetingFormat;
 
 // Self-built booking calendar (replaces the Calendly embed). The two
 // session types have deliberately different flows:
@@ -177,20 +178,7 @@ function DiscoveryCallRequest({
         </label>
       </div>
 
-      {providers && (
-        <div>
-          <p className="font-body text-sm text-text-secondary">How should we meet?</p>
-          <div className="mt-2 flex flex-wrap gap-3">
-            <VideoOption value="in_person" current={videoChoice} onChange={setVideoChoice} label="In person" />
-            {providers.zoom && (
-              <VideoOption value="zoom" current={videoChoice} onChange={setVideoChoice} label="Zoom" />
-            )}
-            {providers.googleMeet && (
-              <VideoOption value="google_meet" current={videoChoice} onChange={setVideoChoice} label="Google Meet" />
-            )}
-          </div>
-        </div>
-      )}
+      {providers && <MeetingOptions providers={providers} current={videoChoice} onChange={setVideoChoice} />}
 
       {error && <p className="font-body text-sm text-red-400">{error}</p>}
 
@@ -360,20 +348,7 @@ function TrainingSessionBooking({
             </label>
           </div>
 
-          {providers && (
-            <div>
-              <p className="font-body text-sm text-text-secondary">How should we meet?</p>
-              <div className="mt-2 flex flex-wrap gap-3">
-                <VideoOption value="in_person" current={videoChoice} onChange={setVideoChoice} label="In person" />
-                {providers.zoom && (
-                  <VideoOption value="zoom" current={videoChoice} onChange={setVideoChoice} label="Zoom" />
-                )}
-                {providers.googleMeet && (
-                  <VideoOption value="google_meet" current={videoChoice} onChange={setVideoChoice} label="Google Meet" />
-                )}
-              </div>
-            </div>
-          )}
+          {providers && <MeetingOptions providers={providers} current={videoChoice} onChange={setVideoChoice} />}
 
           {error && <p className="font-body text-sm text-red-400">{error}</p>}
 
@@ -385,6 +360,37 @@ function TrainingSessionBooking({
             {submitting ? "Booking…" : "Continue to payment"}
           </button>
         </form>
+      )}
+    </div>
+  );
+}
+
+// In person always; Zoom / Google Meet when connected. With neither
+// connected, a plain "Online" choice stands in (Richard sends the link
+// himself) — otherwise an online client would see only "In person".
+function MeetingOptions({
+  providers,
+  current,
+  onChange,
+}: {
+  providers: { zoom: boolean; googleMeet: boolean };
+  current: VideoChoice;
+  onChange: (v: VideoChoice) => void;
+}) {
+  const manualOnline = !providers.zoom && !providers.googleMeet;
+  return (
+    <div>
+      <p className="font-body text-sm text-text-secondary">How should we meet?</p>
+      <div className="mt-2 flex flex-wrap gap-3">
+        <VideoOption value="in_person" current={current} onChange={onChange} label="In person (Manhattan)" />
+        {providers.zoom && <VideoOption value="zoom" current={current} onChange={onChange} label="Zoom" />}
+        {providers.googleMeet && (
+          <VideoOption value="google_meet" current={current} onChange={onChange} label="Google Meet" />
+        )}
+        {manualOnline && <VideoOption value="online" current={current} onChange={onChange} label="Online" />}
+      </div>
+      {manualOnline && current === "online" && (
+        <p className="mt-2 font-body text-xs text-text-muted">I&rsquo;ll email you a video link before we meet.</p>
       )}
     </div>
   );

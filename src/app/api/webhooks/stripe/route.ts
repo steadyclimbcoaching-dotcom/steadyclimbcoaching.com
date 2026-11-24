@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createsMeetingLink } from "@/lib/meetingFormat";
 import { after } from "next/server";
 import Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
@@ -126,7 +127,7 @@ async function confirmBookingAndNotify(bookingId: number, clientEmail: string) {
   const booking = updated[0];
 
   let joinUrl = booking.videoJoinUrl;
-  if (!joinUrl && booking.videoProvider && booking.videoProvider !== "in_person") {
+  if (!joinUrl && createsMeetingLink(booking.videoProvider)) {
     try {
       const durationMinutes = Math.round(
         (booking.scheduledEnd.getTime() - booking.scheduledStart.getTime()) / 60_000,
@@ -166,6 +167,7 @@ async function confirmBookingAndNotify(bookingId: number, clientEmail: string) {
       start: booking.scheduledStart,
       label: pricing.label,
       joinUrl,
+      meetingFormat: booking.videoProvider,
       questionnaireUrl: questionnaireUrlFor(clientEmail, bookingId),
     }),
   });

@@ -141,7 +141,11 @@ export default async function BookingsPage({
                       </a>
                     ) : (
                       <span className="text-muted-foreground">
-                        {b.videoProvider === "in_person" ? "In person" : "—"}
+                        {b.videoProvider === "in_person"
+                          ? "In person"
+                          : b.videoProvider === "online"
+                            ? "Online — send link"
+                            : "—"}
                       </span>
                     )}
                   </TableCell>
