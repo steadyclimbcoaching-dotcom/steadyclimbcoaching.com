@@ -8,13 +8,12 @@ export interface PricingConfig {
   discoveryCallDurationMinutes: number;
 }
 
-// PLACEHOLDER PRICING — Content Dependencies (prompt.md) requires real
-// business input for anything presented as a real price. Now admin-editable
-// (site_sections key 'pricing_config') — this constant is only the
+// Richard's confirmed single-session rate (rate list, 11/20/2026). Admin-
+// editable (site_sections key 'pricing_config') — this constant is only the
 // fallback used until an admin row exists.
 export const DEFAULT_PRICING_CONFIG: PricingConfig = {
-  amountCents: 15000, // $150 — PLACEHOLDER
-  label: "Build Session",
+  amountCents: 15000, // $150
+  label: "Single session",
   durationMinutes: 60,
   discoveryCallDurationMinutes: 15,
 };

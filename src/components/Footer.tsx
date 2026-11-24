@@ -36,6 +36,16 @@ export default function Footer() {
           . All rights reserved.
         </p>
 
+        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <a href={BRAND.phoneHref} className="hover:text-text-secondary">
+            {BRAND.phone}
+          </a>
+          <span aria-hidden="true">·</span>
+          <a href={`mailto:${BRAND.email}`} className="hover:text-text-secondary">
+            {BRAND.email}
+          </a>
+        </p>
+
         <p>
           Designed by{" "}
           <a href="https://laythsolutions.com/services/web-design" className="hover:text-text-secondary">
@@ -59,10 +69,11 @@ export default function Footer() {
             </nav>
           )}
 
-          <nav className="flex items-center gap-6">
+          <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
             <a href="/privacy-policy" className="hover:text-text-secondary">
               Privacy Policy
             </a>
+            <span aria-hidden="true">·</span>
             <a href="/terms-of-service" className="hover:text-text-secondary">
               Terms of Service
             </a>

@@ -65,7 +65,7 @@ export default function Booking({
     discovery_call: { label: content.discoveryCallLabel, sub: content.discoveryCallSub },
     training_session: {
       label: pricing.label,
-      sub: `${pricing.durationMinutes} min · $${pricing.amountCents / 100}`,
+      sub: `${pricing.durationMinutes}-min · $${(pricing.amountCents / 100).toLocaleString("en-US")}`,
     },
   };
 

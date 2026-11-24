@@ -51,7 +51,10 @@ function structuredData(pricing: { label: string }) {
         serviceType: "Personal Training",
         name: pricing.label,
         url: SITE_URL,
-        areaServed: "Remote and in-person",
+        areaServed: [
+          { "@type": "City", name: "Manhattan, New York" },
+          { "@type": "Place", name: "Online" },
+        ],
         provider: { "@id": `${SITE_URL}/#organization` },
       },
     ],
@@ -93,14 +96,33 @@ const NAV_SECTIONS: Record<string, NavLink> = {
   bio: { id: "about", label: "About" },
 };
 
+// Results and Reviews are emptied until Richard has real ones. Reviews
+// renders nothing when empty, so it's dropped here too — otherwise it would
+// still claim the "Reviews" menu link. Results keeps its progress-marker
+// list, but without client stories it isn't "Results" any more, so it loses
+// the menu link (see navFor below).
+function isEmptyBlock(b: PageBlockRow): boolean {
+  if (b.blockType !== "testimonials") return false;
+  const items = (b.content as { items?: unknown[] } | null)?.items;
+  return !items || items.length === 0;
+}
+
+function navFor(b: PageBlockRow): NavLink | undefined {
+  if (b.blockType === "gallery") {
+    const entries = (b.content as { entries?: unknown[] } | null)?.entries;
+    if (!entries || entries.length === 0) return undefined;
+  }
+  return NAV_SECTIONS[b.blockType];
+}
+
 export default async function Home() {
   const [blocks, pricing] = await Promise.all([getAllBlocks(), getPricingConfig()]);
 
-  const visible = blocks.filter((b) => b.visible);
+  const visible = blocks.filter((b) => b.visible && !isEmptyBlock(b));
   const anchorFor = new Map<number, string>();
   const navLinks: NavLink[] = [];
   for (const b of visible) {
-    const nav = NAV_SECTIONS[b.blockType];
+    const nav = navFor(b);
     if (nav && !navLinks.includes(nav)) {
       anchorFor.set(b.id, nav.id);
       navLinks.push(nav);

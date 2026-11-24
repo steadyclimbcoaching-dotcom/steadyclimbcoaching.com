@@ -66,7 +66,7 @@ export default async function BookingConfirmedPage({
   return (
     <div className="mx-auto max-w-xl px-6 py-24 text-center">
       <h1 className="font-display text-3xl font-extrabold text-text-primary">
-        You&rsquo;re confirmed.
+        You&rsquo;re confirmed
       </h1>
       <p className="mt-4 font-body text-text-secondary">
         Check your email for the details. Looking forward to working with

@@ -21,8 +21,8 @@ export interface HeroContent {
 }
 
 export const DEFAULT_HERO_CONTENT: HeroContent = {
-  headline: "Be who you were meant to be.",
-  ctaLabel: "Get Your Free Strategy Call",
+  headline: "Be who you were meant to be",
+  ctaLabel: "Get your free strategy call",
   planSteps: ["Get your free strategy call", "Get your custom plan", "Start training"],
 };
 
@@ -35,7 +35,7 @@ export interface PainPointContent {
 export const DEFAULT_PAIN_POINT_CONTENT: PainPointContent = {
   frustrations: [
     "Lost in a program built for someone else's body, not yours?",
-    "Doing everything right and still feel stuck?",
+    "Doing everything right and still feeling stuck?",
     "Tired of doing it alone, just hoping it's working?",
   ],
   empathyText:
@@ -64,43 +64,20 @@ export interface GalleryContent {
 }
 
 export const DEFAULT_GALLERY_CONTENT: GalleryContent = {
-  headline: "Not reel progress — real progress.",
+  headline: "Not reel progress — real progress",
   subhead:
-    "They walked in lost and stuck. This is what showing up, one step up the hill at a time, turned them into.",
-  entries: [
-    {
-      clientInitial: "Ben Rosen",
-      before: "was lost, watching a body that could do less every year with no idea where to even start.",
-      after: "trains three mornings a week and builds the week around it, not the other way around.",
-      statValue: 8,
-      statSuffix: " weeks",
-      statLabel: "to pain-free squat",
-    },
-    {
-      clientInitial: "Katarzyna Wolski",
-      before: "had four different gym programs and felt completely alone figuring out if any of them would actually work.",
-      after: "finally has a plan built around them, with someone actually in their corner — and has stuck with it longer than all four combined.",
-      statValue: 14,
-      statSuffix: " months",
-      statLabel: "trained consistently",
-    },
-    {
-      clientInitial: "Tyler Brooks",
-      before: "was doing everything right and still felt stuck, unsure a trainer would ever actually listen.",
-      after: "shows up proud, not just showing up.",
-      statValue: 32,
-      statSuffix: "%",
-      statLabel: "strength gain",
-    },
-  ],
-  proofHeadline: "You won't need the scale to know it's working.",
+    "They walked in lost and stuck. Showing up, one step at a time, turned them into this.",
+  // Empty until Richard has real client results — the gallery shows only
+  // the progress-marker list while there are no stories (BeforeAfterGallery).
+  entries: [],
+  proofHeadline: "You won't need the scale to know it's working",
   progressMarkers: [
     "Weight on the bar going up, session after session.",
     "Movements that used to hurt, done pain-free.",
     "Finishing a session with something left, not flat on the floor.",
     "Taking the stairs without a second thought.",
     "Showing up on the hard days, not just the easy ones.",
-    "The way your clothes fit, changing.",
+    "The way your clothes fit is changing.",
     "Compliments you didn't ask for.",
     "Waking up rested, not just waking up.",
   ],
@@ -118,27 +95,10 @@ export interface TestimonialsContent {
 }
 
 export const DEFAULT_TESTIMONIALS_CONTENT: TestimonialsContent = {
-  headline: "Hear it from them.",
-  items: [
-    {
-      beat: "Fear-led",
-      quote:
-        "I kept telling myself I'd start 'next year' — another year of that would have cost me more than money.",
-      name: "Ari, 41",
-    },
-    {
-      beat: "Frustration-led",
-      quote:
-        "I'd tried three other programs that ignored my old knee injury. This was the first plan actually built around it.",
-      name: "Nina, 47",
-    },
-    {
-      beat: "Success-led",
-      quote:
-        "I don't just look different — I show up different. That's the part nobody warned me about.",
-      name: "Jake, 29",
-    },
-  ],
+  headline: "Hear it from them",
+  // Empty until Richard has real client reviews — the section renders
+  // nothing while there are none (Testimonials.tsx).
+  items: [],
 };
 
 export interface ROICalculatorContent {
@@ -149,16 +109,20 @@ export interface ROICalculatorContent {
 }
 
 export const DEFAULT_ROI_CALCULATOR_CONTENT: ROICalculatorContent = {
-  headline: "What's another year the same actually cost you?",
+  headline: "What would another year of staying the same actually cost you?",
   subhead: "Not just what you spend elsewhere — what staying on the same trajectory costs, a year from now.",
   sliderLabel: "What do you spend monthly on things that aren't moving you forward — takeout, an unused gym membership, subscriptions?",
-  ctaLabel: "Get Your Free Strategy Call",
+  ctaLabel: "Get your free strategy call",
 };
 
 export interface BioContent {
   headline: string;
-  identityText: string;
-  turningPointText: string;
+  // The About text, one entry per paragraph.
+  paragraphs: string[];
+  // Pre-November-2026 rows stored the About text as these two fields
+  // instead — Bio.tsx still renders them when `paragraphs` is missing.
+  identityText?: string;
+  turningPointText?: string;
   certificationsHeadline: string;
   certificationsText: string;
   philosophyHeadline: string;
@@ -169,15 +133,16 @@ export interface BioContent {
 }
 
 export const DEFAULT_BIO_CONTENT: BioContent = {
-  headline: "Why I coach.",
-  identityText:
-    "I'm a husband, a father to two beautiful girls, and — in whatever time's left over — a hobbyist trader.",
-  turningPointText:
-    'The reason I coach isn\'t complicated. Staying healthy was never about how I looked — it was about staying around for my family, not just present, but actually there, at full strength, for a long time. That\'s the whole philosophy, really: "This is what it takes."',
-  certificationsHeadline: "Certifications & Qualifications",
+  headline: "Why I coach",
+  paragraphs: [
+    "I'm Richard Parkes, founder and head coach of Steady Climb Coaching. I work with people who want to get stronger without getting hurt, including clients coming back from knee replacements, ankle surgery, back pain and other setbacks.",
+    "Every program starts with where your body is today, not where a template says it should be. We build strength step by step, adjust around injuries and busy schedules, and track progress so you can see it.",
+    "I coach a small number of clients, in person in Manhattan and online anywhere, so each one gets my full attention.",
+  ],
+  certificationsHeadline: "Certifications & qualifications",
   // One certification per line — Bio.tsx renders multiple lines as a list.
   certificationsText: CERTIFICATIONS.map((c) => c.name).join("\n"),
-  philosophyHeadline: "How every program is built.",
+  philosophyHeadline: "How every program is built",
   philosophyParagraphs: [
     "There's an old story about a wrestler named Milo, who started carrying a newborn calf on his shoulders every day. As the calf grew, so did he — a little more weight than yesterday, never more than he could actually carry — until he was carrying a full-grown bull. He didn't get there in one heroic session. He got there by showing up for the small version, every day, and letting the load grow with him.",
     "That's progressive overload, and it's the whole method: a little more than yesterday, built around wherever you're actually starting from — not a program that assumes you're already carrying the bull.",
@@ -192,11 +157,17 @@ export interface BookingContent {
 }
 
 export const DEFAULT_BOOKING_CONTENT: BookingContent = {
-  headline: "Book a Session",
+  headline: "Book a session",
   subhead: "Pick what works, and let’s go from there.",
-  discoveryCallLabel: "Free Strategy Call",
-  discoveryCallSub: "15 min · no pressure",
+  discoveryCallLabel: "Free strategy call",
+  discoveryCallSub: "15-min · no pressure",
 };
+
+export interface RateItem {
+  label: string;
+  price: string;
+  detail: string;
+}
 
 export interface PricingContent {
   headline: string;
@@ -204,12 +175,28 @@ export interface PricingContent {
   ctaLabel: string;
   freeCallPrompt: string;
   freeCallCtaLabel: string;
+  // Packages and plans shown under the bookable single session. These are
+  // arranged on the free strategy call, not paid for on the site — only the
+  // single session (pricing_config) goes through Stripe.
+  ratesHeadline: string;
+  rates: RateItem[];
+  ratesNote: string;
 }
 
 export const DEFAULT_PRICING_CONTENT: PricingContent = {
-  headline: "Become the person you were always meant to be.",
-  noteText: "Pick a time that's actually open first — payment is collected when you confirm your slot.",
+  headline: "Be who you were meant to be",
+  noteText: "Choose an open time. Payment is collected when you confirm your slot.",
   ctaLabel: "Pick your time",
   freeCallPrompt: "Not ready to commit yet?",
   freeCallCtaLabel: "Start with a free 15-min strategy call",
+  ratesHeadline: "Packages and plans",
+  rates: [
+    { label: "1 session a week", price: "$550/month", detail: "4–5 sessions" },
+    { label: "2 sessions a week", price: "$850/month", detail: "8–9 sessions" },
+    { label: "3 sessions a week", price: "$1,200/month", detail: "12–13 sessions" },
+    { label: "1 week, 2 sessions", price: "$270", detail: "" },
+    { label: "1 week, 3 sessions", price: "$375", detail: "" },
+    { label: "Program + weekly check-ins", price: "$300/month", detail: "No live sessions" },
+  ],
+  ratesNote: "We'll set up a package together on your free 15-min strategy call.",
 };

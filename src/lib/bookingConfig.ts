@@ -35,7 +35,7 @@ export async function getSessionTypes(): Promise<
   const pricing = await getPricingConfig();
   return {
     discovery_call: {
-      label: "Free Strategy Call",
+      label: "Free strategy call",
       durationMinutes: pricing.discoveryCallDurationMinutes,
       priceCents: 0,
     },

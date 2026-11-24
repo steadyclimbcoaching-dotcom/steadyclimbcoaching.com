@@ -80,7 +80,7 @@ function ConfirmCallInner() {
     return (
       <div className="mx-auto max-w-xl px-6 py-24 text-center">
         <h1 className="font-display text-3xl font-extrabold text-text-primary">
-          You&rsquo;re booked.
+          You&rsquo;re booked
         </h1>
         <p className="mt-4 font-body text-text-secondary">
           A confirmation email is on its way.

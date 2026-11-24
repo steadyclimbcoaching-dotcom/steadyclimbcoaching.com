@@ -6,6 +6,10 @@ export default function Testimonials({
 }: {
   content?: TestimonialsContent;
 }) {
+  // No reviews yet — placeholders were removed until Richard has real ones,
+  // and a heading over nothing would read as broken.
+  if (content.items.length === 0) return null;
+
   return (
     <section className="px-6 py-16 sm:py-20 lg:px-12">
       <div className="mx-auto max-w-5xl">
@@ -23,7 +27,8 @@ export default function Testimonials({
                   &ldquo;{t.quote}&rdquo;
                 </p>
                 <footer className="font-body text-sm text-text-muted">
-                  — {t.name}
+                  <span aria-hidden="true">— </span>
+                  {t.name}
                 </footer>
               </blockquote>
             </Reveal>
