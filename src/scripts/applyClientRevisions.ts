@@ -57,6 +57,8 @@ const TEXT_EDITS: Record<string, Record<string, [old: string, next: string]>> = 
       "Pick a time that's actually open first — payment is collected when you confirm your slot.",
       "Choose an open time. Payment is collected when you confirm your slot.",
     ],
+    // 11/30: coaching is online only.
+    ratesScope: ["Virtual coaching rates. In-person training rates available on request.", "All coaching is online."],
   },
   pricing_config: {
     label: ["Build Session", "Single session"],
@@ -70,6 +72,15 @@ const LIST_ITEM_EDITS: Record<string, Record<string, [old: string, next: string]
   },
   gallery: {
     progressMarkers: [["The way your clothes fit, changing.", "The way your clothes fit is changing."]],
+  },
+  // 11/30: coaching is online only.
+  bio: {
+    paragraphs: [
+      [
+        "I coach a small number of clients, in person in Manhattan and online anywhere, so each one gets my full attention.",
+        "I coach a small number of clients online, wherever they are, so each one gets my full attention.",
+      ],
+    ],
   },
 };
 

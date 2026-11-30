@@ -137,7 +137,7 @@ export const DEFAULT_BIO_CONTENT: BioContent = {
   paragraphs: [
     "I'm Richard Parkes, founder and head coach of Steady Climb Coaching. I work with people who want to get stronger without getting hurt, including clients coming back from knee replacements, ankle surgery, back pain and other setbacks.",
     "Every program starts with where your body is today, not where a template says it should be. We build strength step by step, adjust around injuries and busy schedules, and track progress so you can see it.",
-    "I coach a small number of clients, in person in Manhattan and online anywhere, so each one gets my full attention.",
+    "I coach a small number of clients online, wherever they are, so each one gets my full attention.",
   ],
   certificationsHeadline: "Certifications & qualifications",
   // One certification per line — Bio.tsx renders multiple lines as a list.
@@ -177,7 +177,7 @@ export interface PricingContent {
   // block's own call button already offers the free call.
   freeCallPrompt: string;
   freeCallCtaLabel: string;
-  // Says which format the prices are for (virtual vs in person).
+  // Says which format the prices are for.
   ratesScope: string;
   // Packages and plans shown under the bookable single session. These are
   // arranged on the free strategy call, not paid for on the site — only the
@@ -193,7 +193,7 @@ export const DEFAULT_PRICING_CONTENT: PricingContent = {
   ctaLabel: "Pick your time",
   freeCallPrompt: "Not ready to commit yet?",
   freeCallCtaLabel: "Start with a free 15-min strategy call",
-  ratesScope: "Virtual coaching rates. In-person training rates available on request.",
+  ratesScope: "All coaching is online.",
   ratesHeadline: "Packages and plans",
   rates: [
     { label: "1 session a week", price: "$550/month", detail: "4–5 sessions" },

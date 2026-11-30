@@ -45,11 +45,11 @@ export async function POST(req: NextRequest) {
   const start = new Date(startTime);
   const sessionTypes = await getSessionTypes();
 
-  let videoProviderToStore: MeetingFormat | null = null;
+  // Coaching is online only — anything other than a connected provider
+  // (including a stale "in_person" from an old page) becomes "online".
+  let videoProviderToStore: MeetingFormat = "online";
   if (videoProvider === "zoom" && isZoomConfigured()) videoProviderToStore = "zoom";
-  else if (videoProvider === "google_meet" && (await isGoogleMeetConfigured()))
-    videoProviderToStore = "google_meet";
-  else if (videoProvider === "in_person" || videoProvider === "online") videoProviderToStore = videoProvider;
+  else if (videoProvider === "google_meet" && (await isGoogleMeetConfigured())) videoProviderToStore = "google_meet";
 
   if (type === "discovery_call") {
     let inserted;
