@@ -173,8 +173,12 @@ export interface PricingContent {
   headline: string;
   noteText: string;
   ctaLabel: string;
+  // Only shown when no packages are listed — otherwise the packages
+  // block's own call button already offers the free call.
   freeCallPrompt: string;
   freeCallCtaLabel: string;
+  // Says which format the prices are for (virtual vs in person).
+  ratesScope: string;
   // Packages and plans shown under the bookable single session. These are
   // arranged on the free strategy call, not paid for on the site — only the
   // single session (pricing_config) goes through Stripe.
@@ -189,13 +193,12 @@ export const DEFAULT_PRICING_CONTENT: PricingContent = {
   ctaLabel: "Pick your time",
   freeCallPrompt: "Not ready to commit yet?",
   freeCallCtaLabel: "Start with a free 15-min strategy call",
+  ratesScope: "Virtual coaching rates. In-person training rates available on request.",
   ratesHeadline: "Packages and plans",
   rates: [
     { label: "1 session a week", price: "$550/month", detail: "4–5 sessions" },
     { label: "2 sessions a week", price: "$850/month", detail: "8–9 sessions" },
     { label: "3 sessions a week", price: "$1,200/month", detail: "12–13 sessions" },
-    { label: "1 week, 2 sessions", price: "$270", detail: "" },
-    { label: "1 week, 3 sessions", price: "$375", detail: "" },
     { label: "Program + weekly check-ins", price: "$300/month", detail: "No live sessions" },
   ],
   ratesNote: "We'll set up a package together on your free 15-min strategy call.",

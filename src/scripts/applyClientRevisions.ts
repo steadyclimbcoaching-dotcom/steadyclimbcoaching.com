@@ -29,10 +29,7 @@ const TEXT_EDITS: Record<string, Record<string, [old: string, next: string]>> = 
       "They walked in lost and stuck. This is what showing up, one step up the hill at a time, turned them into.",
       "They walked in lost and stuck. Showing up, one step at a time, turned them into this.",
     ],
-    proofHeadline: [
-      "You won't need the scale to know it's working.",
-      "You won't need the scale to know it's working",
-    ],
+    proofHeadline: ["You won't need the scale to know it's working.", "You won't need the scale to know it's working"],
   },
   testimonials: {
     headline: ["Hear it from them.", "Hear it from them"],
@@ -83,10 +80,17 @@ const PLACEHOLDER_LISTS: Record<string, { field: string; nameKey: string; names:
   testimonials: { field: "items", nameKey: "name", names: ["Ari, 41", "Nina, 47", "Jake, 29"] },
 };
 
+// Follow-up review (11/30): drop the one-week options, matched exactly so a
+// rate Richard has since edited in admin is kept.
+const DROPPED_RATES = [
+  { label: "1 week, 2 sessions", price: "$270" },
+  { label: "1 week, 3 sessions", price: "$375" },
+];
+
 const OLD_IDENTITY_TEXT =
   "I'm a husband, a father to two beautiful girls, and — in whatever time's left over — a hobbyist trader.";
 const OLD_TURNING_POINT_TEXT =
-  'The reason I coach isn\'t complicated. Staying healthy was never about how I looked — it was about staying around for my family, not just present, but actually there, at full strength, for a long time. That\'s the whole philosophy, really: "This is what it takes."';
+  "The reason I coach isn't complicated. Staying healthy was never about how I looked — it was about staying around for my family, not just present, but actually there, at full strength, for a long time. That's the whole philosophy, really: \"This is what it takes.\"";
 
 export function reviseContent(key: string, input: unknown, defaults: Content): Revision {
   const content: Content = structuredClone((input ?? {}) as Content);
@@ -148,10 +152,18 @@ export function reviseContent(key: string, input: unknown, defaults: Content): R
   }
 
   if (key === "pricing") {
-    for (const field of ["ratesHeadline", "rates", "ratesNote"]) {
+    for (const field of ["ratesScope", "ratesHeadline", "rates", "ratesNote"]) {
       if (content[field] === undefined) {
         content[field] = structuredClone(defaults[field]);
         changed.push(field);
+      }
+    }
+    if (Array.isArray(content.rates)) {
+      const rates = content.rates as Content[];
+      const kept = rates.filter((r) => !DROPPED_RATES.some((d) => d.label === r?.label && d.price === r?.price));
+      if (kept.length < rates.length) {
+        content.rates = kept;
+        changed.push(`rates (removed ${rates.length - kept.length} one-week options)`);
       }
     }
   }
