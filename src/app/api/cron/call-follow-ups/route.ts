@@ -19,9 +19,9 @@ const BATCH = 25;
 // follow_up_sent_at in the same statement that selects it (FOR UPDATE SKIP
 // LOCKED), so overlapping runs can't double-send. A failed send is NOT
 // retried — it's surfaced on the admin dashboard like every other failed
-// notification, rather than re-emailing on every 15-minute tick.
+// notification, rather than re-emailing on every scheduled run.
 export async function GET(req: NextRequest) {
-  // Vercel Cron Jobs send this header when CRON_SECRET is configured.
+  // Sent by .github/workflows/scheduled-jobs.yml (formerly Vercel Cron).
   if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
