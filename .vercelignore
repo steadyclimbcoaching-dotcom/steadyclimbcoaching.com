@@ -1,0 +1,26 @@
+# Files the Vercel CLI must never upload on a `vercel deploy` from this folder.
+# Git-based deploys only see committed files, so this matters for CLI deploys.
+
+# Admin credentials — local only
+/login
+
+# Secrets
+.env*
+!.env.example
+*.pem
+
+# Local tooling and agent state
+/.agents
+/.claude
+/skills-lock.json
+
+# Build output and dependencies (Vercel installs and builds itself)
+/node_modules
+/.next
+/out
+/build
+/coverage
+/test-results
+/playwright-report
+/blob-report
+*.tsbuildinfo
