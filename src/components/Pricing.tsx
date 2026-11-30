@@ -13,6 +13,7 @@ export default function Pricing({
   // Rows saved before these fields existed fall back to defaults.
   const freeCallPrompt = content.freeCallPrompt ?? DEFAULT_PRICING_CONTENT.freeCallPrompt;
   const freeCallCtaLabel = content.freeCallCtaLabel ?? DEFAULT_PRICING_CONTENT.freeCallCtaLabel;
+  const ratesScope = content.ratesScope ?? DEFAULT_PRICING_CONTENT.ratesScope;
   const ratesHeadline = content.ratesHeadline ?? DEFAULT_PRICING_CONTENT.ratesHeadline;
   const rates = content.rates ?? DEFAULT_PRICING_CONTENT.rates;
   const ratesNote = content.ratesNote ?? DEFAULT_PRICING_CONTENT.ratesNote;
@@ -20,9 +21,8 @@ export default function Pricing({
   return (
     <section className="px-6 py-16 sm:py-20 lg:px-12">
       <Reveal className="mx-auto max-w-xl text-center">
-        <h2 className="font-display text-3xl font-extrabold text-text-primary sm:text-4xl">
-          {content.headline}
-        </h2>
+        <h2 className="font-display text-3xl font-extrabold text-text-primary sm:text-4xl">{content.headline}</h2>
+        {ratesScope && <p className="mt-3 font-body text-sm text-text-secondary">{ratesScope}</p>}
 
         {/* The one rate paid for on the site — price and duration come from
             pricing_config, the same row Stripe charges from. */}
@@ -54,9 +54,7 @@ export default function Pricing({
                 <li key={rate.label} className="flex items-baseline justify-between gap-4 py-3">
                   <span className="font-body text-text-primary">
                     {rate.label}
-                    {rate.detail && (
-                      <span className="block font-body text-xs text-text-muted">{rate.detail}</span>
-                    )}
+                    {rate.detail && <span className="block font-body text-xs text-text-muted">{rate.detail}</span>}
                   </span>
                   <span className="shrink-0 font-display font-bold text-accent">{rate.price}</span>
                 </li>
@@ -72,17 +70,19 @@ export default function Pricing({
           </div>
         )}
 
-        {/* The closing block is where hesitant visitors decide — keep the
-            no-cost first step on offer here, not just the paid session. */}
-        <p className="mt-6 font-body text-sm text-text-secondary">
-          {freeCallPrompt}{" "}
-          <a
-            href={BOOK_CALL_HASH}
-            className="font-semibold text-accent underline underline-offset-4 hover:text-text-primary"
-          >
-            {freeCallCtaLabel}
-          </a>
-        </p>
+        {/* With packages listed, their call button already offers the free
+            call — a second prompt right under it would only repeat it. */}
+        {rates.length === 0 && (
+          <p className="mt-6 font-body text-sm text-text-secondary">
+            {freeCallPrompt}{" "}
+            <a
+              href={BOOK_CALL_HASH}
+              className="font-semibold text-accent underline underline-offset-4 hover:text-text-primary"
+            >
+              {freeCallCtaLabel}
+            </a>
+          </p>
+        )}
       </Reveal>
     </section>
   );

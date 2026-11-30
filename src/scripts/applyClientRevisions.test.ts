@@ -55,6 +55,20 @@ describe("reviseContent", () => {
     expect(r.content.rates).toEqual(DEFAULT_PRICING_CONTENT.rates);
   });
 
+  it("drops the one-week options but keeps an edited one", () => {
+    const rates = [
+      { label: "1 session a week", price: "$550/month", detail: "" },
+      { label: "1 week, 2 sessions", price: "$270", detail: "" },
+      { label: "1 week, 3 sessions", price: "$400", detail: "" },
+    ];
+    const r = reviseContent("pricing", { rates }, DEFAULT_PRICING_CONTENT as never);
+    expect((r.content.rates as unknown[]).map((x) => (x as { label: string }).label)).toEqual([
+      "1 session a week",
+      "1 week, 3 sessions",
+    ]);
+    expect(r.content.ratesScope).toBe(DEFAULT_PRICING_CONTENT.ratesScope);
+  });
+
   it("is a no-op the second time", () => {
     const first = reviseContent("roi_calculator", { headline: "What's another year the same actually cost you?" }, {});
     expect(reviseContent("roi_calculator", first.content, {}).changed).toEqual([]);
