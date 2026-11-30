@@ -51,10 +51,7 @@ function structuredData(pricing: { label: string }) {
         serviceType: "Personal Training",
         name: pricing.label,
         url: SITE_URL,
-        areaServed: [
-          { "@type": "City", name: "Manhattan, New York" },
-          { "@type": "Place", name: "Online" },
-        ],
+        areaServed: { "@type": "Place", name: "Online" },
         provider: { "@id": `${SITE_URL}/#organization` },
       },
     ],

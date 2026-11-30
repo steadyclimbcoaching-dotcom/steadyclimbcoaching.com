@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { reviseContent } from "./applyClientRevisions";
-import {
-  DEFAULT_BIO_CONTENT,
-  DEFAULT_PRICING_CONTENT,
-  DEFAULT_TESTIMONIALS_CONTENT,
-} from "@/lib/sectionDefaults";
+import { DEFAULT_BIO_CONTENT, DEFAULT_PRICING_CONTENT, DEFAULT_TESTIMONIALS_CONTENT } from "@/lib/sectionDefaults";
 
 describe("reviseContent", () => {
   it("rewrites a field that still holds the old text", () => {
@@ -24,7 +20,11 @@ describe("reviseContent", () => {
       { name: "Ari, 41", quote: "q", beat: "b" },
       { name: "Nina, 47", quote: "q", beat: "b" },
     ];
-    const r = reviseContent("testimonials", { headline: "Hear it from them.", items }, DEFAULT_TESTIMONIALS_CONTENT as never);
+    const r = reviseContent(
+      "testimonials",
+      { headline: "Hear it from them.", items },
+      DEFAULT_TESTIMONIALS_CONTENT as never,
+    );
     expect(r.content.items).toEqual([]);
   });
 
@@ -67,6 +67,30 @@ describe("reviseContent", () => {
       "1 week, 3 sessions",
     ]);
     expect(r.content.ratesScope).toBe(DEFAULT_PRICING_CONTENT.ratesScope);
+  });
+
+  it("switches the in-person wording to online only", () => {
+    const r = reviseContent(
+      "pricing",
+      {
+        ...DEFAULT_PRICING_CONTENT,
+        ratesScope: "Virtual coaching rates. In-person training rates available on request.",
+      },
+      DEFAULT_PRICING_CONTENT as never,
+    );
+    expect(r.content.ratesScope).toBe("All coaching is online.");
+    const bio = reviseContent(
+      "bio",
+      {
+        paragraphs: [
+          "I coach a small number of clients, in person in Manhattan and online anywhere, so each one gets my full attention.",
+        ],
+      },
+      DEFAULT_BIO_CONTENT as never,
+    );
+    expect(bio.content.paragraphs).toEqual([
+      "I coach a small number of clients online, wherever they are, so each one gets my full attention.",
+    ]);
   });
 
   it("is a no-op the second time", () => {

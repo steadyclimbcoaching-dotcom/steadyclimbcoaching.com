@@ -115,7 +115,7 @@ function DiscoveryCallRequest({
 }) {
   const [clientName, setClientName] = useState("");
   const [clientEmail, setClientEmail] = useState("");
-  const [videoChoice, setVideoChoice] = useState<VideoChoice>("in_person");
+  const [videoChoice, setVideoChoice] = useState<VideoChoice>("online");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -207,7 +207,7 @@ function TrainingSessionBooking({
 
   const [clientName, setClientName] = useState("");
   const [clientEmail, setClientEmail] = useState("");
-  const [videoChoice, setVideoChoice] = useState<VideoChoice>("in_person");
+  const [videoChoice, setVideoChoice] = useState<VideoChoice>("online");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -365,9 +365,9 @@ function TrainingSessionBooking({
   );
 }
 
-// In person always; Zoom / Google Meet when connected. With neither
-// connected, a plain "Online" choice stands in (Richard sends the link
-// himself) — otherwise an online client would see only "In person".
+// All coaching is online. With Zoom and/or Google Meet connected the client
+// picks one and the link is created automatically; with neither, Richard
+// emails the link himself ("online"), so there's nothing to choose.
 function MeetingOptions({
   providers,
   current,
@@ -377,21 +377,35 @@ function MeetingOptions({
   current: VideoChoice;
   onChange: (v: VideoChoice) => void;
 }) {
-  const manualOnline = !providers.zoom && !providers.googleMeet;
+  const options = useMemo(() => {
+    const list: { value: VideoChoice; label: string }[] = [];
+    if (providers.zoom) list.push({ value: "zoom", label: "Zoom" });
+    if (providers.googleMeet) list.push({ value: "google_meet", label: "Google Meet" });
+    return list;
+  }, [providers]);
+
+  // Once providers load, preselect the first one so a booking never goes
+  // through as the manual "online" fallback while a provider is connected.
+  useEffect(() => {
+    if (options.length > 0 && !options.some((o) => o.value === current)) onChange(options[0].value);
+  }, [options, current, onChange]);
+
+  if (options.length === 0) {
+    return (
+      <p className="font-body text-sm text-text-secondary">
+        We&rsquo;ll meet online. I&rsquo;ll email you a video link before we meet.
+      </p>
+    );
+  }
+
   return (
     <div>
-      <p className="font-body text-sm text-text-secondary">How should we meet?</p>
+      <p className="font-body text-sm text-text-secondary">We&rsquo;ll meet online. Which works for you?</p>
       <div className="mt-2 flex flex-wrap gap-3">
-        <VideoOption value="in_person" current={current} onChange={onChange} label="In person (Manhattan)" />
-        {providers.zoom && <VideoOption value="zoom" current={current} onChange={onChange} label="Zoom" />}
-        {providers.googleMeet && (
-          <VideoOption value="google_meet" current={current} onChange={onChange} label="Google Meet" />
-        )}
-        {manualOnline && <VideoOption value="online" current={current} onChange={onChange} label="Online" />}
+        {options.map((o) => (
+          <VideoOption key={o.value} value={o.value} current={current} onChange={onChange} label={o.label} />
+        ))}
       </div>
-      {manualOnline && current === "online" && (
-        <p className="mt-2 font-body text-xs text-text-muted">I&rsquo;ll email you a video link before we meet.</p>
-      )}
     </div>
   );
 }

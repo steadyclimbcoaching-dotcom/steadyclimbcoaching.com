@@ -9,7 +9,7 @@ export const BRAND = {
   founder: "Richard Parkes",
   founderTitle: "Founder & Head Coach",
   // Where Richard coaches — shown in the hero, footer and JSON-LD.
-  serviceArea: "In person in Manhattan and online anywhere",
+  serviceArea: "Online coaching, wherever you are",
   phone: "(508) 901-7196",
   phoneHref: "tel:+15089017196",
   email: "mrrsparkes@gmail.com",

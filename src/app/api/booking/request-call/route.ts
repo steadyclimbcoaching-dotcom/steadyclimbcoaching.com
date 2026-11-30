@@ -37,10 +37,10 @@ export async function POST(req: NextRequest) {
 
   const { clientName, clientEmail, videoProvider } = parsed.data;
 
-  let videoProviderToStore: MeetingFormat = videoProvider === "online" ? "online" : "in_person";
+  // Coaching is online only — see api/booking/route.ts.
+  let videoProviderToStore: MeetingFormat = "online";
   if (videoProvider === "zoom" && isZoomConfigured()) videoProviderToStore = "zoom";
-  else if (videoProvider === "google_meet" && (await isGoogleMeetConfigured()))
-    videoProviderToStore = "google_meet";
+  else if (videoProvider === "google_meet" && (await isGoogleMeetConfigured())) videoProviderToStore = "google_meet";
 
   const days = await getAvailableSlots("discovery_call");
   const picks: string[] = [];

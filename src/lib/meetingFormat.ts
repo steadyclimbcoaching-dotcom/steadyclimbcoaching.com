@@ -1,7 +1,7 @@
 // How a session happens. "online" means a video session Richard sets up
-// himself and emails the link for — offered only while neither Zoom nor
-// Google Meet is connected, so a client who coaches remotely always has a
-// way to say so. Stored as-is in bookings.video_provider.
+// himself and emails the link for — used while neither Zoom nor Google Meet
+// is connected. Coaching is online only now; "in_person" stays so bookings
+// made before that still display. Stored as-is in bookings.video_provider.
 export const MEETING_FORMATS = ["zoom", "google_meet", "in_person", "online"] as const;
 export type MeetingFormat = (typeof MEETING_FORMATS)[number];
 
