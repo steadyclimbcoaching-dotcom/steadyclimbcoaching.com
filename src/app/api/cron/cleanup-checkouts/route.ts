@@ -21,8 +21,7 @@ const ABANDON_AFTER_MS_BOOKING = 1000 * 60 * 40; // 40 minutes
 // checkout also cascades to expire the booking — this is what actually
 // frees the slot back up for another client.
 export async function GET(req: NextRequest) {
-  // Vercel Cron Jobs automatically send this header when CRON_SECRET is
-  // configured — https://vercel.com/docs/cron-jobs/manage-cron-jobs#securing-cron-jobs
+  // Sent by .github/workflows/scheduled-jobs.yml (formerly Vercel Cron).
   const authHeader = req.headers.get("authorization");
   if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });

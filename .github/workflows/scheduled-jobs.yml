@@ -1,0 +1,45 @@
+# Runs the site's two background jobs. These were Vercel Cron Jobs, but the
+# project lives on a Vercel Hobby team, which only allows once-a-day crons.
+#
+# Every 30 minutes (not 15) keeps this private repo inside GitHub's free
+# Actions minutes. GitHub may start a scheduled run a few minutes late;
+# both jobs are safe to run late or twice.
+#
+# Needs a repository secret CRON_SECRET matching the Vercel env var of the
+# same name. Optional repository variable SITE_URL overrides the address.
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      SITE_URL: ${{ vars.SITE_URL || 'https://richardparkes-com.vercel.app' }}
+    steps:
+      - name: Check the secret is set
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Repository secret CRON_SECRET is not set"
+            exit 1
+          fi
+
+      # Frees booking slots held by checkouts that were never paid for.
+      - name: Clean up abandoned checkouts
+        run: |
+          curl -fsS --retry 2 --max-time 60 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/cleanup-checkouts"
+
+      # Sends the "book your first session" email after a free call.
+      - name: Send call follow-up emails
+        if: ${{ !cancelled() }}
+        run: |
+          curl -fsS --retry 2 --max-time 60 -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/call-follow-ups"
