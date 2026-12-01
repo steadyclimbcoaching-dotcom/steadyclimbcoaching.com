@@ -34,13 +34,16 @@ async function integrationRows(): Promise<IntegrationRow[]> {
   const turnstileKey = env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
   const googleConnected = await isGoogleMeetConfigured().catch(() => false);
 
+  // A restricted live key (rk_live_) is live too — the recommended kind.
+  const isLiveKey = /^(sk|rk)_live_/.test(stripeKey);
+
   return [
     {
       name: "Stripe payments",
-      status: !stripeKey ? "missing" : stripeKey.startsWith("sk_live_") ? "ok" : "warn",
+      status: !stripeKey ? "missing" : isLiveKey ? "ok" : "warn",
       detail: !stripeKey
         ? "STRIPE_SECRET_KEY not set — paid sessions can't be booked."
-        : stripeKey.startsWith("sk_live_")
+        : isLiveKey
           ? "Live mode."
           : "Test mode — no real payments are taken. Switch to live keys before launch.",
     },
