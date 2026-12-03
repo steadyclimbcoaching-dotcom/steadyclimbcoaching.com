@@ -81,7 +81,9 @@ export default function TearSheetCard({
           }
           fill
           sizes="(min-width: 640px) 40vw, 100vw"
-          className="object-cover contrast-125"
+          // Crop toward the top: on desktop the photo box is wider than a
+          // portrait shot, and a centred crop cut off the person's head.
+          className="object-cover object-[50%_20%] contrast-125"
         />
       </div>
 
