@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SiInstagram, SiFacebook, SiTiktok, SiYoutube } from "react-icons/si";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
 import { BRAND } from "@/lib/brand";
+import { LEGAL } from "@/lib/legal";
 
 // Real handles/URLs pending from Richard — hrefs are "#" placeholders, not
 // invented URLs (a wrong guess either 404s or lands on a stranger's real
@@ -41,8 +42,8 @@ export default function Footer() {
             {BRAND.phone}
           </a>
           <span aria-hidden="true">·</span>
-          <a href={`mailto:${BRAND.email}`} className="hover:text-text-secondary">
-            {BRAND.email}
+          <a href={`mailto:${LEGAL.contactEmail}`} className="hover:text-text-secondary">
+            {LEGAL.contactEmail}
           </a>
         </p>
 
