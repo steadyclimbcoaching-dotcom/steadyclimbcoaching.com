@@ -2,6 +2,7 @@ import Image from "next/image";
 import { STOCK_PHOTOS } from "@/lib/stockPhotos";
 import Reveal from "./Reveal";
 import { BRAND } from "@/lib/brand";
+import { LEGAL } from "@/lib/legal";
 import { DEFAULT_BIO_CONTENT, type BioContent } from "@/lib/sectionDefaults";
 
 export default function Bio({
@@ -58,8 +59,8 @@ export default function Bio({
             <span aria-hidden="true" className="mx-3 text-text-muted">
               ·
             </span>
-            <a href={`mailto:${BRAND.email}`} className="font-semibold text-accent hover:text-text-primary">
-              {BRAND.email}
+            <a href={`mailto:${LEGAL.contactEmail}`} className="font-semibold text-accent hover:text-text-primary">
+              {LEGAL.contactEmail}
             </a>
           </p>
 
