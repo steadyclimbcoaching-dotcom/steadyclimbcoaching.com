@@ -5,6 +5,7 @@ import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
 import { getCurrentAdminRole } from "@/lib/adminAuth";
 import AvailabilityRulesEditor from "@/components/admin/AvailabilityRulesEditor";
 import BlockedDatesEditor from "@/components/admin/BlockedDatesEditor";
+import VideoCallsCard from "@/components/admin/VideoCallsCard";
 
 export const dynamic = "force-dynamic";
 
@@ -43,12 +44,16 @@ export default async function AvailabilityAdminPage() {
         <AvailabilityRulesEditor initialRules={rules} />
       </section>
 
-      <section className="mt-12">
+      <section id="blocked-dates" className="mt-12 scroll-mt-20">
         <h2 className="text-lg font-semibold text-text-primary">
           Blocked dates
         </h2>
         <BlockedDatesEditor initialBlockedDates={blocked} />
       </section>
+
+      <div className="mt-12">
+        <VideoCallsCard />
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
-import { Eye, MousePointerClick, ShoppingCart, XCircle } from "lucide-react";
+import { Eye, Info, MousePointerClick, ShoppingCart, XCircle } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
 import KpiCard from "@/components/admin/dashboard/KpiCard";
 import RangeSelect from "@/components/admin/dashboard/RangeSelect";
 import {
@@ -47,6 +48,21 @@ export default async function AdminInsightsPage({ searchParams }: { searchParams
         </div>
         <RangeSelect value={rangeKey} />
       </div>
+
+      {/* Percentages swing wildly on a handful of bookings; say so rather
+          than let an early 0% or 100% read as a verdict. */}
+      {booked < 10 && (
+        <Card className="py-3">
+          <CardContent className="flex items-start gap-2 px-4 text-sm text-muted-foreground">
+            <Info className="mt-0.5 size-4 shrink-0" />
+            <p>
+              Early days: {booked === 0 ? "no bookings" : `only ${booked} booking${booked === 1 ? "" : "s"}`} in this
+              period. Rates and trends here become meaningful after about 10 bookings, so treat them as a rough guide
+              until then, or pick a longer range.
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Website + reliability KPIs */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

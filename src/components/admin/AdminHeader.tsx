@@ -13,7 +13,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { CalendarX2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import ThemeCustomizer from "@/components/admin/ThemeCustomizer";
+import CopyBookingLinkButton from "@/components/admin/CopyBookingLinkButton";
 
 const SEGMENT_LABELS: Record<string, string> = {
   bookings: "Bookings",
@@ -65,7 +68,15 @@ export default function AdminHeader() {
           ))}
         </BreadcrumbList>
       </Breadcrumb>
+      {/* Quick actions Richard would otherwise dig for. Icons only on phones. */}
       <div className="ml-auto flex items-center gap-1">
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/admin/availability#blocked-dates" aria-label="Block a date">
+            <CalendarX2 />
+            <span className="hidden sm:inline">Block a date</span>
+          </Link>
+        </Button>
+        <CopyBookingLinkButton />
         <ThemeCustomizer />
       </div>
     </header>

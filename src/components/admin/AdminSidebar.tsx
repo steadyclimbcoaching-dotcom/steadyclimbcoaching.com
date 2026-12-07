@@ -59,13 +59,10 @@ export const ADMIN_NAV: { label: string; items: NavItem[] }[] = [
     label: "Clients",
     items: [
       { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
+      { href: "/admin/availability", label: "Availability", icon: CalendarClock },
       { href: "/admin/clients", label: "Clients", icon: Users },
       { href: "/admin/questionnaires", label: "Questionnaires", icon: ClipboardList },
     ],
-  },
-  {
-    label: "Schedule",
-    items: [{ href: "/admin/availability", label: "Availability", icon: CalendarClock }],
   },
   {
     label: "Website",

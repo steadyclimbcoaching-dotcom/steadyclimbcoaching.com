@@ -11,16 +11,14 @@ import {
   Video,
 } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import AcknowledgeFailureButton from "@/components/admin/AcknowledgeFailureButton";
 import CopyLinkButton from "@/components/admin/CopyLinkButton";
 import BookingStatusBadge, { sessionTypeLabel } from "@/components/admin/BookingStatusBadge";
 import KpiCard from "@/components/admin/dashboard/KpiCard";
 import RangeSelect from "@/components/admin/dashboard/RangeSelect";
-import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
+import { isGoogleMeetConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
-import { getCurrentAdminRole } from "@/lib/adminAuth";
 import {
   getOverview,
   getUnacknowledgedNotificationFailures,
@@ -45,19 +43,15 @@ export default async function AdminDashboardPage({
   const range = rangeBounds(rangeKey, now);
   const rangeLabel = RANGE_OPTIONS.find((r) => r.key === rangeKey)!.label.toLowerCase();
 
-  const [overview, upcoming, failedNotifications, googleConnected, role] = await Promise.all([
+  const [overview, upcoming, failedNotifications, googleConnected] = await Promise.all([
     getOverview(range, now),
     getUpcomingBookings(10),
     getUnacknowledgedNotificationFailures(),
     isGoogleMeetConfigured(),
-    getCurrentAdminRole(),
   ]);
-  // Richard (client role) sees plain-language status; env var names are
-  // only useful to the agency doing the setup.
-  const isAgency = role === "agency";
-  const notSetUp = "Not set up yet — your web developer handles this.";
-  const googleClientConfigured = isGoogleOAuthClientConfigured();
-  const zoomConfigured = isZoomConfigured();
+  // Full connection status lives on the Availability page; the dashboard
+  // only speaks up when bookings would go out without a video link.
+  const videoReady = googleConnected || isZoomConfigured();
   const { current: cur, previous: prev } = overview;
 
   const callConversion = rate(cur.callConverted, cur.callCohort);
@@ -138,6 +132,19 @@ export default async function AdminDashboardPage({
         </Card>
       )}
 
+      {!videoReady && (
+        <Card className="border-destructive/40 bg-destructive/5 py-3">
+          <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 text-sm">
+            <p className="flex items-center gap-2 text-destructive">
+              <Video className="size-4 shrink-0" />
+              Bookings aren&apos;t getting a video link: neither Google Meet nor Zoom is connected.
+            </p>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin/availability#video-calls">Fix it</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Coming up</CardTitle>
@@ -234,54 +241,6 @@ export default async function AdminDashboardPage({
         />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Video calls</CardTitle>
-          <CardDescription>Whether booking confirmations can include a video link.</CardDescription>
-          <CardAction>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/admin/availability">Manage availability</Link>
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="grid gap-4 sm:grid-cols-2">
-          <IntegrationStatus
-            name="Zoom"
-            ok={zoomConfigured}
-            detail={
-              zoomConfigured
-                ? isAgency
-                  ? "Connected via Server-to-Server OAuth."
-                  : "Connected — Zoom links are added to bookings automatically."
-                : isAgency
-                  ? "Not configured — set ZOOM_ACCOUNT_ID / ZOOM_CLIENT_ID / ZOOM_CLIENT_SECRET."
-                  : notSetUp
-            }
-          />
-          <IntegrationStatus
-            name="Google Meet"
-            ok={googleConnected}
-            detail={
-              googleConnected
-                ? "Connected — Google Meet links are added to bookings automatically."
-                : googleClientConfigured
-                  ? isAgency
-                    ? "OAuth client configured but not connected yet."
-                    : "Ready to connect — use the link below and sign in with Richard's Google account."
-                  : isAgency
-                    ? "Not configured — set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET."
-                    : notSetUp
-            }
-            action={
-              googleClientConfigured ? (
-                <a href="/api/admin/google/connect" className="text-sm text-primary underline underline-offset-4">
-                  {googleConnected ? "Reconnect" : "Connect"} Google Calendar
-                </a>
-              ) : null
-            }
-          />
-        </CardContent>
-      </Card>
     </div>
   );
 }
@@ -330,30 +289,5 @@ function PrepFlag({ ok, label }: { ok: boolean; label: string }) {
       <Icon className="size-3.5" />
       {label} {ok ? "done" : "missing"}
     </span>
-  );
-}
-
-function IntegrationStatus({
-  name,
-  ok,
-  detail,
-  action,
-}: {
-  name: string;
-  ok: boolean;
-  detail: string;
-  action?: React.ReactNode;
-}) {
-  return (
-    <div className="rounded-lg border p-4">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-sm font-medium">{name}</p>
-        <Badge variant="outline" className={ok ? "border-success/40 bg-success/10 text-success" : "text-muted-foreground"}>
-          {ok ? "Connected" : "Not connected"}
-        </Badge>
-      </div>
-      <p className="mt-1 text-sm break-words text-muted-foreground">{detail}</p>
-      {action && <div className="mt-2">{action}</div>}
-    </div>
   );
 }
