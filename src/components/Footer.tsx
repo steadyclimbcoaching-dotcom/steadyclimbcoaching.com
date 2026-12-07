@@ -27,44 +27,31 @@ const SOCIAL_LINKS = [
 // real URL, so each appears on its own once its href is filled in.
 const LIVE_SOCIAL_LINKS = SOCIAL_LINKS.filter(({ href }) => href !== "#");
 
+// Two centred rows: contact, social and legal links on top; copyright and
+// credit below. Spacing instead of "·" separators, so nothing dangles at a
+// line end when a group wraps. Social icons get 44px tap targets.
 export default function Footer() {
   return (
     <footer className="mt-auto border-t border-text-muted/20 px-6 py-10 lg:px-12">
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-4 font-body text-sm text-text-muted sm:flex-row sm:items-center sm:justify-center sm:gap-10">
-        <p>
-          © {new Date().getFullYear()}{" "}
-          <Link href="/" className="hover:text-text-secondary">
-            {BRAND.name}
-          </Link>
-          . All rights reserved.
-        </p>
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 text-center font-body text-sm text-text-muted">
+        <div className="flex flex-col items-center gap-4 md:flex-row md:flex-wrap md:justify-center md:gap-x-10">
+          <p className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+            <a href={BRAND.phoneHref} className="hover:text-text-secondary">
+              {BRAND.phone}
+            </a>
+            <a href={`mailto:${LEGAL.contactEmail}`} className="hover:text-text-secondary">
+              {LEGAL.contactEmail}
+            </a>
+          </p>
 
-        <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-          <a href={BRAND.phoneHref} className="hover:text-text-secondary">
-            {BRAND.phone}
-          </a>
-          <span aria-hidden="true">·</span>
-          <a href={`mailto:${LEGAL.contactEmail}`} className="hover:text-text-secondary">
-            {LEGAL.contactEmail}
-          </a>
-        </p>
-
-        <p>
-          Designed by{" "}
-          <a href="https://laythsolutions.com/services/web-design" className="hover:text-text-secondary">
-            Layth Labs
-          </a>
-        </p>
-
-        <div className="flex items-center gap-6">
           {LIVE_SOCIAL_LINKS.length > 0 && (
-            <nav className="flex items-center gap-5">
+            <nav aria-label="Social media" className="-my-3 flex items-center gap-1">
               {LIVE_SOCIAL_LINKS.map(({ name, href, Icon, color }) => (
                 <a
                   key={name}
                   href={href}
                   aria-label={name}
-                  className="opacity-70 transition-opacity hover:opacity-100"
+                  className="inline-flex size-11 items-center justify-center opacity-70 transition-opacity hover:opacity-100"
                 >
                   <Icon size={20} color={color} />
                 </a>
@@ -72,16 +59,31 @@ export default function Footer() {
             </nav>
           )}
 
-          <nav className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+          <nav aria-label="Legal" className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
             <a href="/privacy-policy" className="hover:text-text-secondary">
               Privacy Policy
             </a>
-            <span aria-hidden="true">·</span>
             <a href="/terms-of-service" className="hover:text-text-secondary">
               Terms of Service
             </a>
             <CookieSettingsButton />
           </nav>
+        </div>
+
+        <div className="flex flex-col items-center gap-1 text-xs sm:flex-row sm:gap-x-6">
+          <p>
+            © {new Date().getFullYear()}{" "}
+            <Link href="/" className="hover:text-text-secondary">
+              {BRAND.name}
+            </Link>
+            . All rights reserved.
+          </p>
+          <p>
+            Designed by{" "}
+            <a href="https://laythsolutions.com/services/web-design" className="hover:text-text-secondary">
+              Layth Labs
+            </a>
+          </p>
         </div>
       </div>
     </footer>
