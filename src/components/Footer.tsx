@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SiInstagram, SiFacebook, SiTiktok, SiYoutube } from "react-icons/si";
+import { SiInstagram, SiFacebook, SiTiktok, SiX, SiYoutube } from "react-icons/si";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
 import { BRAND } from "@/lib/brand";
 import { LEGAL } from "@/lib/legal";
@@ -18,6 +18,8 @@ const SOCIAL_LINKS = [
   { name: "Instagram", href: "https://www.instagram.com/steadyclimbcoaching/", Icon: SiInstagram, color: "#E4405F" },
   { name: "Facebook", href: "https://www.facebook.com/profile.php?id=61597436965643", Icon: SiFacebook, color: "#1877F2" },
   { name: "TikTok", href: "#", Icon: SiTiktok, color: "#FFFFFF" },
+  // X's brand color is black too, so white for the same reason as TikTok.
+  { name: "X", href: "https://x.com/stdyclimbcoach", Icon: SiX, color: "#FFFFFF" },
   { name: "YouTube", href: "#", Icon: SiYoutube, color: "#FF0000" },
 ];
 
