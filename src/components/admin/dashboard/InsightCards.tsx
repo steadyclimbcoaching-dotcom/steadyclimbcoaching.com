@@ -58,7 +58,9 @@ export function FunnelCard({ overview }: { overview: Overview }) {
         <CardDescription>Where visitors drop off</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-5">
-        {overview.funnel.map((step) => {
+        {top === 0 ? (
+          <p className="py-6 text-center text-sm text-muted-foreground">Appears once people visit the site in this period.</p>
+        ) : overview.funnel.map((step) => {
           const share = rate(step.count, top);
           const base = step.comparesTo === null ? null : overview.funnel[step.comparesTo];
           const fromPrev = base ? rate(step.count, base.count) : null;
