@@ -1,6 +1,7 @@
 import { ArrowDownRight, ArrowUpRight, Minus, type LucideIcon } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { Sparkline } from "@/components/admin/dashboard/TrendChart";
 
 // Template-style stat card: icon chip, big number, and the change vs the
 // previous equal-length period. `goodWhenUp: false` flips the color logic
@@ -23,6 +24,7 @@ export default function KpiCard({
   icon: Icon,
   goodWhenUp = true,
   tone = 2,
+  spark,
 }: {
   title: string;
   value: string;
@@ -31,6 +33,8 @@ export default function KpiCard({
   icon: LucideIcon;
   goodWhenUp?: boolean;
   tone?: keyof typeof TONES;
+  // Values across the period, drawn as a small line under the number.
+  spark?: number[];
 }) {
   return (
     <Card className="gap-3 py-5">
@@ -46,6 +50,12 @@ export default function KpiCard({
           {change !== undefined && <Change value={change} goodWhenUp={goodWhenUp} />}
           {hint && <span>{hint}</span>}
         </div>
+        {/* Needs a few non-zero points: a single spike reads as a glitch. */}
+        {spark && spark.filter((v) => v > 0).length >= 3 && (
+          <div className="mt-3">
+            <Sparkline values={spark} color={`var(--chart-${tone})`} />
+          </div>
+        )}
       </CardContent>
     </Card>
   );

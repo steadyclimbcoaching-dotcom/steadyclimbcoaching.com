@@ -19,6 +19,7 @@ const SEGMENT_LABELS: Record<string, string> = {
   bookings: "Bookings",
   clients: "Clients",
   questionnaires: "Questionnaires",
+  insights: "Insights",
   availability: "Availability",
   content: "Content",
   pricing_config: "Pricing",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import {
   ChartContainer,
   ChartLegend,
@@ -59,5 +59,27 @@ export function RevenueTrendChart({ data }: { data: TrendPoint[] }) {
         <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />
       </BarChart>
     </ChartContainer>
+  );
+}
+
+// Tiny trend line for a KPI card (AdminCN style): no axes or tooltip, just
+// the shape of the period. Decorative — the card's number is the data.
+export function Sparkline({ values, color = "var(--chart-2)" }: { values: number[]; color?: string }) {
+  const data = values.map((v, i) => ({ i, v }));
+  const id = `spark-${color.replace(/[^a-z0-9]/gi, "")}`;
+  return (
+    <div aria-hidden="true" className="h-10 w-full">
+      <ChartContainer config={{ v: { label: "", color } }} className="aspect-auto h-10 w-full">
+        <AreaChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={color} stopOpacity={0.3} />
+              <stop offset="100%" stopColor={color} stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <Area dataKey="v" type="monotone" stroke={color} strokeWidth={2} fill={`url(#${id})`} isAnimationActive={false} />
+        </AreaChart>
+      </ChartContainer>
+    </div>
   );
 }
