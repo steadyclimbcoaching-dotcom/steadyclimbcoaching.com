@@ -24,6 +24,12 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener(CONSENT_CHANGE_EVENT, onChange);
 }
 
+// Globals each vendor's base snippet defines once it has run.
+function pixelsLoadedInThisDocument() {
+  const w = window as unknown as Record<string, unknown>;
+  return ["google_tag_manager", "fbq", "uetq", "clarity", "twq", "ttq"].some((k) => w[k] !== undefined);
+}
+
 // Opt-in gate for the ad pixels. Nothing third-party loads until the
 // visitor clicks Accept; Decline is just as prominent and the choice can
 // be changed any time from "Cookie settings" in the footer. Renders
@@ -45,6 +51,16 @@ export default function MarketingConsent() {
   const pathname = usePathname();
   // Ad tracking is for the public marketing site only — never the admin.
   const isAdmin = pathname.startsWith("/admin");
+
+  // Safety net: a pixel loaded on a public page keeps running in that
+  // document, and several (Meta, GA4, Clarity, TikTok) record client-side
+  // route changes on their own. If this document ever reaches /admin
+  // without a full page load, reload it, so the admin always starts in a
+  // fresh document with no third-party scripts. No link or redirect does
+  // this today; this keeps a future one from leaking admin views.
+  useEffect(() => {
+    if (isAdmin && pixelsLoadedInThisDocument()) window.location.reload();
+  }, [isAdmin]);
   // IDs come from /admin/settings (env vars as fallback), read at runtime.
   const ids = useMarketingIds(!isAdmin);
   if (isAdmin || !ids) return null;
