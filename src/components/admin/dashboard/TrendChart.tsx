@@ -12,14 +12,15 @@ import {
 import type { TrendPoint } from "@/lib/adminMetrics";
 
 const config = {
-  paidSessions: { label: "Paid sessions", color: "var(--chart-1)" },
-  // chart-1 vs chart-3: the most distinct pair across all four presets
-  // (several presets' chart-1/chart-2 are near-identical shades).
-  strategyCalls: { label: "Strategy calls", color: "var(--chart-3)" },
+  paidSessions: { label: "Paid sessions", color: "var(--chart-2)" },
+  // Teal + orange as on the AdminCN Sales dashboard. Distinct in Default;
+  // in presets where chart-1/chart-2 are close shades, the stack order
+  // and legend still separate them.
+  strategyCalls: { label: "Strategy calls", color: "var(--chart-1)" },
 } satisfies ChartConfig;
 
 const revenueConfig = {
-  revenue: { label: "Revenue", color: "var(--primary)" },
+  revenue: { label: "Revenue", color: "var(--chart-2)" },
 } satisfies ChartConfig;
 
 export function BookingsTrendChart({ data }: { data: TrendPoint[] }) {
