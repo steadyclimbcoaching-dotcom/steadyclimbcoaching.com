@@ -16,7 +16,7 @@ import { LEGAL } from "@/lib/legal";
 // stays at its real brand hex.
 const SOCIAL_LINKS = [
   { name: "Instagram", href: "https://www.instagram.com/steadyclimbcoaching/", Icon: SiInstagram, color: "#E4405F" },
-  { name: "Facebook", href: "#", Icon: SiFacebook, color: "#1877F2" },
+  { name: "Facebook", href: "https://www.facebook.com/profile.php?id=61597436965643", Icon: SiFacebook, color: "#1877F2" },
   { name: "TikTok", href: "#", Icon: SiTiktok, color: "#FFFFFF" },
   { name: "YouTube", href: "#", Icon: SiYoutube, color: "#FF0000" },
 ];
