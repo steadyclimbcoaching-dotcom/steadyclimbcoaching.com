@@ -15,7 +15,7 @@ import { LEGAL } from "@/lib/legal";
 // near-black base — used white for TikTok specifically, everything else
 // stays at its real brand hex.
 const SOCIAL_LINKS = [
-  { name: "Instagram", href: "#", Icon: SiInstagram, color: "#E4405F" },
+  { name: "Instagram", href: "https://www.instagram.com/steadyclimbcoaching/", Icon: SiInstagram, color: "#E4405F" },
   { name: "Facebook", href: "#", Icon: SiFacebook, color: "#1877F2" },
   { name: "TikTok", href: "#", Icon: SiTiktok, color: "#FFFFFF" },
   { name: "YouTube", href: "#", Icon: SiYoutube, color: "#FF0000" },
