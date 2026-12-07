@@ -6,52 +6,34 @@ import {
   CheckCircle2,
   CircleDashed,
   DollarSign,
-  Eye,
   Handshake,
-  MousePointerClick,
   PhoneCall,
-  ShoppingCart,
-  XCircle,
+  Video,
 } from "lucide-react";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import AcknowledgeFailureButton from "@/components/admin/AcknowledgeFailureButton";
 import CopyLinkButton from "@/components/admin/CopyLinkButton";
 import BookingStatusBadge, { sessionTypeLabel } from "@/components/admin/BookingStatusBadge";
 import KpiCard from "@/components/admin/dashboard/KpiCard";
 import RangeSelect from "@/components/admin/dashboard/RangeSelect";
-import { BookingsTrendChart, RevenueTrendChart } from "@/components/admin/dashboard/TrendChart";
 import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
-import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
 import { getCurrentAdminRole } from "@/lib/adminAuth";
 import {
   getOverview,
   getUnacknowledgedNotificationFailures,
   getUpcomingBookings,
-  type Overview,
+  type PrepItem,
 } from "@/lib/adminMetrics";
 import { formatMoney, parseRange, pctChange, rangeBounds, rate, RANGE_OPTIONS } from "@/lib/adminMetricsMath";
+import { dayKey, dayLabel, fmtPct, fmtTime } from "@/lib/adminFormat";
 
 export const dynamic = "force-dynamic";
 
-const fmtPct = (v: number | null) => (v === null ? "—" : `${v.toFixed(v < 10 && v > 0 ? 1 : 0)}%`);
-
-function fmtWhen(d: Date | string) {
-  return new Date(d).toLocaleString("en-US", {
-    timeZone: BOOKING_TIMEZONE,
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  });
-}
-
+// Richard's daily page: what's coming up and whether clients are ready,
+// then four headline numbers. The deeper analysis lives on /admin/insights.
 export default async function AdminDashboardPage({
   searchParams,
 }: {
@@ -65,7 +47,7 @@ export default async function AdminDashboardPage({
 
   const [overview, upcoming, failedNotifications, googleConnected, role] = await Promise.all([
     getOverview(range, now),
-    getUpcomingBookings(6),
+    getUpcomingBookings(10),
     getUnacknowledgedNotificationFailures(),
     isGoogleMeetConfigured(),
     getCurrentAdminRole(),
@@ -78,29 +60,35 @@ export default async function AdminDashboardPage({
   const zoomConfigured = isZoomConfigured();
   const { current: cur, previous: prev } = overview;
 
-  const booked = cur.paidSessions + cur.strategyCalls;
-  const prevBooked = prev.paidSessions + prev.strategyCalls;
-  const siteConversion = rate(booked, cur.uniqueVisitors);
-  const prevSiteConversion = rate(prevBooked, prev.uniqueVisitors);
   const callConversion = rate(cur.callConverted, cur.callCohort);
   const prevCallConversion = rate(prev.callConverted, prev.callCohort);
-  const abandonment = rate(cur.checkoutsExpired, cur.checkoutsCompleted + cur.checkoutsExpired);
-  const prevAbandonment = rate(prev.checkoutsExpired, prev.checkoutsCompleted + prev.checkoutsExpired);
-  const lostRate = rate(cur.bookingsLost, cur.bookingsCreated);
-  const prevLostRate = rate(prev.bookingsLost, prev.bookingsCreated);
   // Change in a rate is shown as relative % change, same as counts.
   const rateChange = (a: number | null, b: number | null) => (a === null || b === null ? undefined : pctChange(a, b));
 
+  const prepById = new Map(overview.prep.map((p) => [p.bookingId, p]));
+  const todayCount = upcoming.filter((b) => dayKey(b.scheduledStart) === dayKey(now)).length;
+  const needPrep = overview.prep.filter((p) => !p.hasQuestionnaire || !p.waiverSigned);
+
+  // Group the upcoming list by calendar day ("Today", "Tomorrow", "Wed, Dec 9").
+  const days: { label: string; items: typeof upcoming }[] = [];
+  for (const b of upcoming) {
+    const label = dayLabel(b.scheduledStart, now);
+    const last = days[days.length - 1];
+    if (last && last.label === label) last.items.push(b);
+    else days.push({ label, items: [b] });
+  }
+
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
-            How the business is doing, {rangeLabel} compared with the {range.days} days before.
-          </p>
-        </div>
-        <RangeSelect value={rangeKey} />
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <p className="text-sm text-muted-foreground">
+          {todayCount === 0
+            ? "Nothing booked for today."
+            : `${todayCount} booking${todayCount === 1 ? "" : "s"} today.`}
+          {needPrep.length > 0 &&
+            ` ${needPrep.length} upcoming client${needPrep.length === 1 ? " hasn't" : "s haven't"} finished their questionnaire.`}
+        </p>
       </div>
 
       {googleParam === "connected" && (
@@ -150,12 +138,66 @@ export default async function AdminDashboardPage({
         </Card>
       )}
 
-      {/* Business KPIs */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Coming up</CardTitle>
+          <CardDescription>Your next {upcoming.length || ""} bookings, and whether each client is ready</CardDescription>
+          <CardAction>
+            <Button asChild variant="outline" size="sm">
+              <Link href="/admin/bookings">
+                All bookings <ArrowRight />
+              </Link>
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          {upcoming.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No upcoming bookings.{" "}
+              <Link href="/admin/availability" className="text-primary underline underline-offset-4">
+                Check your availability
+              </Link>
+            </p>
+          ) : (
+            <div className="flex flex-col gap-5">
+              {days.map((day) => (
+                <section key={day.label} aria-label={day.label}>
+                  <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{day.label}</h3>
+                  <ul className="flex flex-col divide-y rounded-lg border">
+                    {day.items.map((b) => (
+                      <UpcomingRow key={b.id} booking={b} prep={prepById.get(b.id)} />
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight">How it&apos;s going</h2>
+          <p className="text-sm text-muted-foreground">
+            {rangeLabel[0].toUpperCase() + rangeLabel.slice(1)}, compared with the {range.days} days before.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <RangeSelect value={rangeKey} />
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/admin/insights?range=${rangeKey}`}>
+              More insights <ArrowRight />
+            </Link>
+          </Button>
+        </div>
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           title="Revenue"
           tone={2}
           icon={DollarSign}
+          spark={overview.trend.map((p) => p.revenue)}
           value={formatMoney(cur.revenueCents)}
           change={pctChange(cur.revenueCents, prev.revenueCents)}
           hint={
@@ -168,6 +210,7 @@ export default async function AdminDashboardPage({
           title="Paid sessions booked"
           tone={1}
           icon={CalendarCheck}
+          spark={overview.trend.map((p) => p.paidSessions)}
           value={String(cur.paidSessions)}
           change={pctChange(cur.paidSessions, prev.paidSessions)}
           hint="vs previous period"
@@ -176,6 +219,7 @@ export default async function AdminDashboardPage({
           title="Strategy calls booked"
           tone={5}
           icon={PhoneCall}
+          spark={overview.trend.map((p) => p.strategyCalls)}
           value={String(cur.strategyCalls)}
           change={pctChange(cur.strategyCalls, prev.strategyCalls)}
           hint="vs previous period"
@@ -188,111 +232,6 @@ export default async function AdminDashboardPage({
           change={rateChange(callConversion, prevCallConversion)}
           hint={`${cur.callConverted} of ${cur.callCohort} new callers booked a paid session`}
         />
-      </div>
-
-      {/* Website + reliability KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          title="Unique visitors"
-          tone={2}
-          icon={Eye}
-          value={cur.uniqueVisitors.toLocaleString("en-US")}
-          change={pctChange(cur.uniqueVisitors, prev.uniqueVisitors)}
-          hint="browser sessions"
-        />
-        <KpiCard
-          title="Visitor → booking"
-          tone={1}
-          icon={MousePointerClick}
-          value={fmtPct(siteConversion)}
-          change={rateChange(siteConversion, prevSiteConversion)}
-          hint={`${booked} booking${booked === 1 ? "" : "s"} from ${cur.uniqueVisitors} visitors`}
-        />
-        <KpiCard
-          title="Checkout abandonment"
-          tone={5}
-          icon={ShoppingCart}
-          value={fmtPct(abandonment)}
-          change={rateChange(abandonment, prevAbandonment)}
-          goodWhenUp={false}
-          hint={`${cur.checkoutsExpired} of ${cur.checkoutsCompleted + cur.checkoutsExpired} checkouts not paid`}
-        />
-        <KpiCard
-          title="Cancelled or expired"
-          tone={3}
-          icon={XCircle}
-          value={fmtPct(lostRate)}
-          change={rateChange(lostRate, prevLostRate)}
-          goodWhenUp={false}
-          hint={`${cur.bookingsLost} of ${cur.bookingsCreated} bookings`}
-        />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-3 [&>*]:min-w-0">
-        <TrendCard overview={overview} />
-        <FunnelCard overview={overview} />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3 [&>*]:min-w-0">
-        <SourcesCard overview={overview} />
-        <ScheduleCard overview={overview} avgLeadDays={cur.avgLeadDays} />
-        <HeatmapCard overview={overview} />
-      </div>
-
-      <div className="grid gap-4 xl:grid-cols-5 [&>*]:min-w-0">
-        <Card className="xl:col-span-3">
-          <CardHeader>
-            <CardTitle>Upcoming bookings</CardTitle>
-            <CardDescription>Next {upcoming.length || ""} on the calendar</CardDescription>
-            <CardAction>
-              <Button asChild variant="outline" size="sm">
-                <Link href="/admin/bookings">
-                  View all <ArrowRight />
-                </Link>
-              </Button>
-            </CardAction>
-          </CardHeader>
-          <CardContent>
-            {upcoming.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">No upcoming bookings.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Client</TableHead>
-                    <TableHead>Session</TableHead>
-                    <TableHead>When</TableHead>
-                    <TableHead className="text-right">Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {upcoming.map((b) => (
-                    <TableRow key={b.id}>
-                      <TableCell>
-                        <p className="font-medium">{b.clientName}</p>
-                        <p className="text-xs text-muted-foreground">{b.clientEmail}</p>
-                      </TableCell>
-                      <TableCell>{sessionTypeLabel(b.sessionType)}</TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        {fmtWhen(b.scheduledStart)}
-                        {b.videoJoinUrl && (
-                          <a href={b.videoJoinUrl} className="ml-2 text-xs text-primary underline underline-offset-4">
-                            Join
-                          </a>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <BookingStatusBadge status={b.status} />
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-
-        <PrepCard overview={overview} />
       </div>
 
       <Card>
@@ -347,272 +286,40 @@ export default async function AdminDashboardPage({
   );
 }
 
-function TrendCard({ overview }: { overview: Overview }) {
-  const hasBookings = overview.trend.some((p) => p.paidSessions + p.strategyCalls > 0);
-  const hasRevenue = overview.trend.some((p) => p.revenue > 0);
-  return (
-    <Card className="xl:col-span-2">
-      <Tabs defaultValue="bookings" className="gap-0">
-        <CardHeader>
-          <CardTitle>Trend</CardTitle>
-          <CardDescription>
-            {overview.trend.length > 31 ? "Weekly" : "Daily"}, by the day the booking or payment was made
-          </CardDescription>
-          <CardAction>
-            <TabsList>
-              <TabsTrigger value="bookings">Bookings</TabsTrigger>
-              <TabsTrigger value="revenue">Revenue</TabsTrigger>
-            </TabsList>
-          </CardAction>
-        </CardHeader>
-        <CardContent className="pt-4">
-          <TabsContent value="bookings">
-            {hasBookings ? <BookingsTrendChart data={overview.trend} /> : <EmptyChart text="No bookings in this period yet." />}
-          </TabsContent>
-          <TabsContent value="revenue">
-            {hasRevenue ? <RevenueTrendChart data={overview.trend} /> : <EmptyChart text="No payments in this period yet." />}
-          </TabsContent>
-        </CardContent>
-      </Tabs>
-    </Card>
-  );
-}
+type UpcomingBooking = Awaited<ReturnType<typeof getUpcomingBookings>>[number];
 
-function EmptyChart({ text }: { text: string }) {
+function UpcomingRow({ booking: b, prep }: { booking: UpcomingBooking; prep?: PrepItem }) {
+  const notReady = prep && (!prep.hasQuestionnaire || !prep.waiverSigned);
   return (
-    <div className="flex h-64 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
-      {text}
-    </div>
-  );
-}
-
-function FunnelCard({ overview }: { overview: Overview }) {
-  const top = overview.funnel[0].count;
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Booking funnel</CardTitle>
-        <CardDescription>Where visitors drop off</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        {overview.funnel.map((step) => {
-          const share = rate(step.count, top);
-          const base = step.comparesTo === null ? null : overview.funnel[step.comparesTo];
-          const fromPrev = base ? rate(step.count, base.count) : null;
-          return (
-            <div key={step.label}>
-              <div className="flex items-baseline justify-between gap-2">
-                <p className="text-sm font-medium">{step.label}</p>
-                <p className="text-sm font-semibold tabular-nums">{step.count.toLocaleString("en-US")}</p>
-              </div>
-              <Progress value={share ?? 0} className="mt-2 h-2" aria-label={`${step.label}: ${fmtPct(share)} of visitors`} />
-              <p className="mt-1 text-xs text-muted-foreground">
-                {step.hint}
-                {base && fromPrev !== null && ` · ${fmtPct(fromPrev)} of "${base.label.toLowerCase()}"`}
-              </p>
-            </div>
-          );
-        })}
-      </CardContent>
-    </Card>
-  );
-}
-
-function SourcesCard({ overview }: { overview: Overview }) {
-  const total = overview.sources.reduce((s, r) => s + r.visitors, 0);
-  const top = overview.sources.slice(0, 6);
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Traffic sources</CardTitle>
-        <CardDescription>Where visitors came from (UTM tag, else referring site)</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {top.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">No visits recorded in this period.</p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {top.map((s) => {
-              const share = rate(s.visitors, total) ?? 0;
-              return (
-                <li key={s.source}>
-                  <div className="flex items-baseline justify-between gap-2 text-sm">
-                    <span className="truncate font-medium">{s.source}</span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {s.visitors.toLocaleString("en-US")} · {fmtPct(share)}
-                    </span>
-                  </div>
-                  <Progress value={share} className="mt-1.5 h-1.5" aria-label={`${s.source}: ${fmtPct(share)}`} />
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <p className="mt-4 text-xs text-muted-foreground">
-          Tip: add <span className="font-mono">?utm_source=instagram</span> to the link in your bio to see Instagram here.
-        </p>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ScheduleCard({ overview, avgLeadDays }: { overview: Overview; avgLeadDays: number | null }) {
-  const { next7, next14, nextOpen, hasRules } = overview.schedule;
-  const rows = [
-    { label: "Next 7 days", u: next7 },
-    { label: "Next 14 days", u: next14 },
-  ];
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Schedule</CardTitle>
-        <CardDescription>Booked hours as a share of open hours</CardDescription>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">
-        {!hasRules ? (
-          <p className="text-sm text-muted-foreground">
-            No weekly availability set yet —{" "}
-            <Link href="/admin/availability" className="text-primary underline underline-offset-4">
-              add your hours
-            </Link>
-            .
+    <li className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex min-w-0 items-start gap-3">
+        <p className="w-18 shrink-0 pt-0.5 text-sm font-semibold whitespace-nowrap tabular-nums">{fmtTime(b.scheduledStart)}</p>
+        <div className="min-w-0">
+          <p className="truncate font-medium">{b.clientName}</p>
+          <p className="truncate text-xs text-muted-foreground" title={b.clientEmail}>
+            {sessionTypeLabel(b.sessionType)} · {b.clientEmail}
           </p>
-        ) : (
-          rows.map(({ label, u }) => (
-            <div key={label}>
-              <div className="flex items-baseline justify-between text-sm">
-                <span className="font-medium">{label}</span>
-                <span className="font-semibold tabular-nums">{fmtPct(u.utilization)}</span>
-              </div>
-              <Progress value={u.utilization ?? 0} className="mt-2 h-2" aria-label={`${label} utilization`} />
-              <p className="mt-1 text-xs text-muted-foreground">
-                {(u.bookedMinutes / 60).toFixed(1)} of {(u.openMinutes / 60).toFixed(1)} open hours booked
-              </p>
+          {prep && (
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+              <PrepFlag ok={prep.hasQuestionnaire} label="Questionnaire" />
+              <PrepFlag ok={prep.waiverSigned} label="Waiver" />
             </div>
-          ))
+          )}
+        </div>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-2 pl-21 sm:pl-0">
+        {b.status !== "confirmed" && <BookingStatusBadge status={b.status} />}
+        {/* The questionnaire form also signs the waiver, so one link covers both. */}
+        {notReady && <CopyLinkButton url={prep.questionnaireUrl} label="Copy questionnaire link" />}
+        {b.videoJoinUrl && (
+          <Button asChild size="sm" variant="outline">
+            <a href={b.videoJoinUrl}>
+              <Video /> Join
+            </a>
+          </Button>
         )}
-        <dl className="grid grid-cols-2 gap-3 border-t pt-4 text-sm">
-          <div>
-            <dt className="text-xs text-muted-foreground">Next open session</dt>
-            <dd className="font-medium">{nextOpen.training ? fmtWhen(nextOpen.training) : "None in 14 days"}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-muted-foreground">Next open call</dt>
-            <dd className="font-medium">{nextOpen.call ? fmtWhen(nextOpen.call) : "None in 14 days"}</dd>
-          </div>
-          <div className="col-span-2">
-            <dt className="text-xs text-muted-foreground">Average booking lead time</dt>
-            <dd className="font-medium">
-              {avgLeadDays === null ? "—" : `${avgLeadDays.toFixed(1)} days between booking and session`}
-            </dd>
-          </div>
-        </dl>
-      </CardContent>
-    </Card>
-  );
-}
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-function HeatmapCard({ overview }: { overview: Overview }) {
-  const { grid, total } = overview.heatmap;
-  const max = Math.max(1, ...grid.flat());
-  // Only show the hours that actually have bookings (padded by one) —
-  // a 24-column grid is mostly empty at night.
-  const used = grid.flatMap((row) => row.map((n, h) => (n > 0 ? h : -1))).filter((h) => h >= 0);
-  const first = used.length ? Math.max(0, Math.min(...used) - 1) : 6;
-  const last = used.length ? Math.min(23, Math.max(...used) + 1) : 20;
-  const hours = Array.from({ length: last - first + 1 }, (_, i) => first + i);
-  const hourLabel = (h: number) => (h === 0 ? "12a" : h < 12 ? `${h}a` : h === 12 ? "12p" : `${h - 12}p`);
-
-  return (
-    <Card className="lg:col-span-2 xl:col-span-1">
-      <CardHeader>
-        <CardTitle>Busiest times</CardTitle>
-        <CardDescription>Confirmed sessions by start time, last 6 months + upcoming</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {total === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Appears once sessions are booked.</p>
-        ) : (
-          // `relative` makes this the containing block for the cells'
-          // sr-only (absolutely positioned) labels — otherwise they escape the
-          // scroll box and widen the whole page.
-          <div className="relative overflow-x-auto">
-            <table className="w-full border-separate border-spacing-1 text-xs" aria-label="Bookings by weekday and hour">
-              <thead>
-                <tr>
-                  <th />
-                  {hours.map((h) => (
-                    <th key={h} className="font-normal text-muted-foreground">
-                      {hourLabel(h)}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {grid.map((row, d) => (
-                  <tr key={DAYS[d]}>
-                    <th className="pr-1 text-left font-normal text-muted-foreground">{DAYS[d]}</th>
-                    {hours.map((h) => (
-                      <td
-                        key={h}
-                        title={`${DAYS[d]} ${hourLabel(h)}: ${row[h]} booking${row[h] === 1 ? "" : "s"}`}
-                        className="h-6 min-w-5 rounded-sm bg-muted"
-                        style={row[h] ? { background: `color-mix(in oklab, var(--chart-2) ${20 + (row[h] / max) * 80}%, transparent)` } : undefined}
-                      >
-                        <span className="sr-only">{row[h]}</span>
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function PrepCard({ overview }: { overview: Overview }) {
-  const missing = overview.prep.filter((p) => !p.hasQuestionnaire || !p.waiverSigned);
-  return (
-    <Card className="xl:col-span-2">
-      <CardHeader>
-        <CardTitle>Session prep</CardTitle>
-        <CardDescription>Paid sessions in the next 14 days</CardDescription>
-        <CardAction>
-          <Badge variant="outline" className={missing.length ? "border-destructive/40 text-destructive" : ""}>
-            {missing.length ? `${missing.length} need attention` : "All set"}
-          </Badge>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
-        {overview.prep.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">No paid sessions in the next 14 days.</p>
-        ) : (
-          <ul className="flex flex-col divide-y">
-            {overview.prep.map((p) => (
-              <li key={p.bookingId} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{p.clientName}</p>
-                  <p className="text-xs text-muted-foreground">{fmtWhen(p.scheduledStart)}</p>
-                </div>
-                <div className="flex shrink-0 flex-col items-end gap-1 text-xs">
-                  <PrepFlag ok={p.hasQuestionnaire} label="Questionnaire" />
-                  <PrepFlag ok={p.waiverSigned} label="Waiver" />
-                  {/* The questionnaire form also signs the waiver, so one link covers both. */}
-                  {(!p.hasQuestionnaire || !p.waiverSigned) && (
-                    <CopyLinkButton url={p.questionnaireUrl} label="Copy questionnaire link" />
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    </li>
   );
 }
 

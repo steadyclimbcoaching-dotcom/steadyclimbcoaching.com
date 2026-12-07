@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   CalendarCheck,
+  ChartColumn,
   CalendarClock,
   ChevronsUpDown,
   ClipboardList,
@@ -49,7 +50,10 @@ interface NavItem {
 export const ADMIN_NAV: { label: string; items: NavItem[] }[] = [
   {
     label: "Overview",
-    items: [{ href: "/admin", label: "Dashboard", icon: LayoutDashboard }],
+    items: [
+      { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
+      { href: "/admin/insights", label: "Insights", icon: ChartColumn },
+    ],
   },
   {
     label: "Clients",
