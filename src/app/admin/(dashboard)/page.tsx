@@ -104,7 +104,7 @@ export default async function AdminDashboardPage({
       </div>
 
       {googleParam === "connected" && (
-        <Card className="border-primary/40 bg-primary/5 py-3">
+        <Card className="border-success/40 bg-success/5 py-3">
           <CardContent className="px-4 text-sm">
             Google Calendar connected — Google Meet links will now be created automatically.
           </CardContent>
@@ -154,6 +154,7 @@ export default async function AdminDashboardPage({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           title="Revenue"
+          tone={2}
           icon={DollarSign}
           value={formatMoney(cur.revenueCents)}
           change={pctChange(cur.revenueCents, prev.revenueCents)}
@@ -165,6 +166,7 @@ export default async function AdminDashboardPage({
         />
         <KpiCard
           title="Paid sessions booked"
+          tone={1}
           icon={CalendarCheck}
           value={String(cur.paidSessions)}
           change={pctChange(cur.paidSessions, prev.paidSessions)}
@@ -172,6 +174,7 @@ export default async function AdminDashboardPage({
         />
         <KpiCard
           title="Strategy calls booked"
+          tone={5}
           icon={PhoneCall}
           value={String(cur.strategyCalls)}
           change={pctChange(cur.strategyCalls, prev.strategyCalls)}
@@ -179,6 +182,7 @@ export default async function AdminDashboardPage({
         />
         <KpiCard
           title="Call → client"
+          tone={3}
           icon={Handshake}
           value={fmtPct(callConversion)}
           change={rateChange(callConversion, prevCallConversion)}
@@ -190,6 +194,7 @@ export default async function AdminDashboardPage({
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           title="Unique visitors"
+          tone={2}
           icon={Eye}
           value={cur.uniqueVisitors.toLocaleString("en-US")}
           change={pctChange(cur.uniqueVisitors, prev.uniqueVisitors)}
@@ -197,6 +202,7 @@ export default async function AdminDashboardPage({
         />
         <KpiCard
           title="Visitor → booking"
+          tone={1}
           icon={MousePointerClick}
           value={fmtPct(siteConversion)}
           change={rateChange(siteConversion, prevSiteConversion)}
@@ -204,6 +210,7 @@ export default async function AdminDashboardPage({
         />
         <KpiCard
           title="Checkout abandonment"
+          tone={5}
           icon={ShoppingCart}
           value={fmtPct(abandonment)}
           change={rateChange(abandonment, prevAbandonment)}
@@ -212,6 +219,7 @@ export default async function AdminDashboardPage({
         />
         <KpiCard
           title="Cancelled or expired"
+          tone={3}
           icon={XCircle}
           value={fmtPct(lostRate)}
           change={rateChange(lostRate, prevLostRate)}
@@ -551,7 +559,7 @@ function HeatmapCard({ overview }: { overview: Overview }) {
                         key={h}
                         title={`${DAYS[d]} ${hourLabel(h)}: ${row[h]} booking${row[h] === 1 ? "" : "s"}`}
                         className="h-6 min-w-5 rounded-sm bg-muted"
-                        style={row[h] ? { background: `color-mix(in oklab, var(--primary) ${20 + (row[h] / max) * 80}%, transparent)` } : undefined}
+                        style={row[h] ? { background: `color-mix(in oklab, var(--chart-2) ${20 + (row[h] / max) * 80}%, transparent)` } : undefined}
                       >
                         <span className="sr-only">{row[h]}</span>
                       </td>
@@ -633,7 +641,7 @@ function IntegrationStatus({
     <div className="rounded-lg border p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm font-medium">{name}</p>
-        <Badge variant="outline" className={ok ? "border-primary/40 bg-primary/10 text-primary" : "text-muted-foreground"}>
+        <Badge variant="outline" className={ok ? "border-success/40 bg-success/10 text-success" : "text-muted-foreground"}>
           {ok ? "Connected" : "Not connected"}
         </Badge>
       </div>

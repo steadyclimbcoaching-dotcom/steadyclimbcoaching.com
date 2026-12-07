@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 // text on --destructive, which the dark admin themes lighten for contrast
 // as text — white on it would fail AA.
 const STYLES: Record<string, string> = {
-  confirmed: "border-primary/40 bg-primary/10 text-primary",
+  confirmed: "border-success/40 bg-success/10 text-success",
   pending_payment: "border-border text-muted-foreground",
   cancelled: "border-destructive/40 text-destructive",
   expired: "border-destructive/40 text-destructive",
