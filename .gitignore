@@ -46,3 +46,8 @@ next-env.d.ts
 
 # admin credentials (local only)
 /login
+
+# local AI tooling (not site code)
+/.agents/
+/.claude/
+/skills-lock.json
