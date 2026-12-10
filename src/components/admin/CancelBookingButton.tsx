@@ -63,7 +63,8 @@ export default function CancelBookingButton({ bookingId, clientName, status, pay
   return (
     <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o) setMessage(null); }}>
       <PopoverTrigger asChild>
-        <Button size="sm" variant="outline" className={active ? "text-destructive" : undefined}>
+        {/* Quiet in the row; the red is saved for the confirm button. */}
+        <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground">
           {active ? "Cancel" : "Refund"}
         </Button>
       </PopoverTrigger>
