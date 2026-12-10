@@ -59,7 +59,7 @@ afterAll(async () => {
 
 describe("POST /api/questionnaire", () => {
   it("stores built-in and custom answers, and returns an edit token", async () => {
-    const r = await post({ ...base, answers: { goals: "Strength", activityLevel: "Low", q_source: "Instagram" } });
+    const r = await post({ ...base, answers: { goals: "Strength", activityLevel: "Low", injuriesLimitations: "None", q_source: "Instagram" } });
     expect(r.status).toBe(201);
     expect(typeof r.body.editToken).toBe("string");
     const [row] = await db.select().from(questionnaireResponses);
@@ -70,18 +70,18 @@ describe("POST /api/questionnaire", () => {
   });
 
   it("rejects a missing required custom answer with a field error", async () => {
-    const r = await post({ ...base, answers: { goals: "Strength", activityLevel: "Low" } });
+    const r = await post({ ...base, answers: { goals: "Strength", activityLevel: "Low", injuriesLimitations: "None" } });
     expect(r.status).toBe(400);
     expect(r.body.fieldErrors).toHaveProperty("q_source");
     expect(await db.select().from(questionnaireResponses)).toHaveLength(0);
   });
 
   it("an edit adds a new version to the same chain, keeps the original, and can't change the email", async () => {
-    const first = await post({ ...base, answers: { goals: "Strength", activityLevel: "Low", q_source: "Instagram" } });
+    const first = await post({ ...base, answers: { goals: "Strength", activityLevel: "Low", injuriesLimitations: "None", q_source: "Instagram" } });
     const second = await post({
       ...base,
       clientEmail: "attacker@example.com",
-      answers: { goals: "Run a 10k", activityLevel: "Moderate", q_source: "Friend" },
+      answers: { goals: "Run a 10k", activityLevel: "Moderate", injuriesLimitations: "None", q_source: "Friend" },
       editToken: first.body.editToken,
     });
     expect(second.status).toBe(201);
@@ -91,18 +91,18 @@ describe("POST /api/questionnaire", () => {
     expect(rows[1]).toMatchObject({ goals: "Run a 10k", rootResponseId: rows[0].id, clientEmail: "ana@example.com" });
 
     // An old link still edits the LATEST version of the chain.
-    const third = await post({ ...base, answers: { goals: "Marathon", activityLevel: "High", q_source: "Friend" }, editToken: first.body.editToken });
+    const third = await post({ ...base, answers: { goals: "Marathon", activityLevel: "High", injuriesLimitations: "None", q_source: "Friend" }, editToken: first.body.editToken });
     expect(third.status).toBe(201);
     const all = await db.select().from(questionnaireResponses);
     expect(all.filter((r) => r.rootResponseId === rows[0].id)).toHaveLength(2);
   });
 
   it("refuses a forged or mismatched edit token", async () => {
-    const first = await post({ ...base, answers: { goals: "Strength", activityLevel: "Low", q_source: "Instagram" } });
+    const first = await post({ ...base, answers: { goals: "Strength", activityLevel: "Low", injuriesLimitations: "None", q_source: "Instagram" } });
     const [row] = await db.select().from(questionnaireResponses);
     const wrongEmail = createQuestionnaireEditToken(row.id, "someone@else.com");
     for (const editToken of [wrongEmail, `${first.body.editToken}x`]) {
-      const r = await post({ ...base, answers: { goals: "x", activityLevel: "y", q_source: "Friend" }, editToken });
+      const r = await post({ ...base, answers: { goals: "x", activityLevel: "y", injuriesLimitations: "None", q_source: "Friend" }, editToken });
       expect(r.status).toBe(400);
     }
     expect(await db.select().from(questionnaireResponses)).toHaveLength(1);

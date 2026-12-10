@@ -73,3 +73,15 @@ export async function createZoomMeeting(opts: {
   const data = (await res.json()) as { join_url: string; id: number };
   return { joinUrl: data.join_url, meetingId: String(data.id) };
 }
+
+/** Deletes a scheduled meeting. A meeting that's already gone counts as done. */
+export async function deleteZoomMeeting(meetingId: string): Promise<void> {
+  const token = await getAccessToken();
+  const res = await fetch(`https://api.zoom.us/v2/meetings/${encodeURIComponent(meetingId)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok && res.status !== 404) {
+    throw new Error(`Zoom meeting deletion failed: ${res.status} ${await res.text()}`);
+  }
+}

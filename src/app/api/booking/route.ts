@@ -10,6 +10,7 @@ import { getSessionTypes } from "@/lib/bookingConfig";
 import { getStripe } from "@/lib/stripe";
 import { getPricingConfig } from "@/lib/pricing";
 import { sendEmail } from "@/lib/email";
+import { notifyOwnerOfBooking } from "@/lib/ownerNotifications";
 import { recordNotificationFailure } from "@/lib/notificationFailures";
 import { bookingConfirmationEmailHtml } from "@/lib/bookingEmails";
 import { createZoomMeeting, isZoomConfigured } from "@/lib/video/zoom";
@@ -105,6 +106,14 @@ export async function POST(req: NextRequest) {
           bookingId: booking.id,
         });
       }
+      await notifyOwnerOfBooking({
+        event: "booked",
+        clientName,
+        clientEmail,
+        label: sessionTypes.discovery_call.label,
+        start,
+        meetingFormat: videoProviderToStore,
+      });
     });
 
     return NextResponse.json({ status: "confirmed", bookingId: booking.id });

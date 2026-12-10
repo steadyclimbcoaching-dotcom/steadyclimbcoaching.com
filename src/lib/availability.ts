@@ -40,24 +40,30 @@ export async function getAvailableSlots(type: SessionTypeKey): Promise<DaySlots[
   const [blocked, holding] = await Promise.all([
     db.select().from(blockedDates),
     db
-      .select({ scheduledStart: bookings.scheduledStart })
+      .select({ scheduledStart: bookings.scheduledStart, scheduledEnd: bookings.scheduledEnd })
       .from(bookings)
       .where(
         and(
           inArray(bookings.status, ["pending_payment", "confirmed"]),
-          gte(bookings.scheduledStart, now),
+          // Overlap, not start: a booking that began before now can still
+          // run into the first open slot.
+          gte(bookings.scheduledEnd, now),
           lt(bookings.scheduledStart, rangeEnd),
         ),
       ),
   ]);
-  const blockedSet = new Set(blocked.map((b) => b.date));
-  const takenTimes = new Set(holding.map((h) => h.scheduledStart.getTime()));
+  const { wholeDays, partial } = splitBlocks(blocked);
+  // Held bookings as [start, end) instants. Compared by overlap, not by
+  // matching start time: a 30-minute call at 9:30 must also close the
+  // 9:00 hour-long session slot, or the two would double-book.
+  const taken = holding.map((h) => [h.scheduledStart.getTime(), h.scheduledEnd.getTime()] as const);
 
   const days: DaySlots[] = [];
   for (let i = 0; i < AVAILABILITY_WINDOW_DAYS; i++) {
     const cursor = new Date(now.getTime() + i * 24 * 60 * 60_000);
     const dateStr = dateStringInTimeZone(cursor, BOOKING_TIMEZONE);
-    if (blockedSet.has(dateStr)) continue;
+    if (wholeDays.has(dateStr)) continue;
+    const dayBlocks = partial.get(dateStr) ?? [];
 
     const dow = dayOfWeekForDateString(dateStr);
     const todaysRules = rules.filter((r) => r.dayOfWeek === dow);
@@ -73,7 +79,10 @@ export async function getAvailableSlots(type: SessionTypeKey): Promise<DaySlots[
         const slotStart = zonedTimeToUtc(dateStr, m, BOOKING_TIMEZONE);
         if (slotStart < earliestStart) continue;
         if (slotStart >= rangeEnd) continue;
-        if (takenTimes.has(slotStart.getTime())) continue;
+        if (dayBlocks.some(([bs, be]) => overlaps(m, m + duration, bs, be))) continue;
+        const s0 = slotStart.getTime();
+        const s1 = s0 + duration * 60_000;
+        if (taken.some(([bs, be]) => overlaps(s0, s1, bs, be))) continue;
         slots.push(slotStart.toISOString());
       }
     }
@@ -82,6 +91,29 @@ export async function getAvailableSlots(type: SessionTypeKey): Promise<DaySlots[
     }
   }
   return days;
+}
+
+/** Half-open ranges: back-to-back ([9,10) and [10,11)) do not overlap. */
+export function overlaps(aStart: number, aEnd: number, bStart: number, bEnd: number): boolean {
+  return aStart < bEnd && bStart < aEnd;
+}
+
+/** Whole-day blocks (no times) vs. per-date lists of [start, end) minute ranges. */
+export function splitBlocks(
+  blocked: { date: string; startMinutes: number | null; endMinutes: number | null }[],
+) {
+  const wholeDays = new Set<string>();
+  const partial = new Map<string, [number, number][]>();
+  for (const b of blocked) {
+    if (b.startMinutes == null || b.endMinutes == null) {
+      wholeDays.add(b.date);
+    } else {
+      const list = partial.get(b.date) ?? [];
+      list.push([b.startMinutes, b.endMinutes]);
+      partial.set(b.date, list);
+    }
+  }
+  return { wholeDays, partial };
 }
 
 export type SlotCheckResult =

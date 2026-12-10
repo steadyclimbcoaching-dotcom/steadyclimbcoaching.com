@@ -92,6 +92,21 @@ function overlapMinutes(a: Interval, b: Interval): number {
   return ms > 0 ? ms / 60_000 : 0;
 }
 
+// What's left of [start, end) once each blocked range is cut out of it.
+export function subtractRanges(range: [number, number], blocks: [number, number][]): [number, number][] {
+  let pieces: [number, number][] = [range];
+  for (const [bs, be] of blocks) {
+    pieces = pieces.flatMap(([s, e]): [number, number][] => {
+      if (be <= s || bs >= e) return [[s, e]];
+      const out: [number, number][] = [];
+      if (bs > s) out.push([s, bs]);
+      if (be < e) out.push([be, e]);
+      return out;
+    });
+  }
+  return pieces;
+}
+
 // Schedule utilization for the next `days` days: minutes already booked ÷
 // minutes Richard has made bookable. Only time still ahead counts (today's
 // elapsed hours aren't "unused capacity"), blocked dates contribute no
@@ -99,6 +114,8 @@ function overlapMinutes(a: Interval, b: Interval): number {
 export function scheduleUtilization(input: {
   rules: AvailabilityRuleLike[];
   blockedDates: Set<string>;
+  /** Partly blocked dates: [start, end) wall-clock minute ranges per date. */
+  blockedTimes?: Map<string, [number, number][]>;
   bookings: Interval[];
   now: Date;
   days: number;
@@ -113,11 +130,14 @@ export function scheduleUtilization(input: {
     if (seen.has(dateStr) || input.blockedDates.has(dateStr)) continue;
     seen.add(dateStr);
     const dow = dayOfWeekForDateString(dateStr);
+    const blocks = input.blockedTimes?.get(dateStr) ?? [];
     for (const r of input.rules.filter((rule) => rule.dayOfWeek === dow)) {
-      open.push({
-        start: zonedTimeToUtc(dateStr, r.startMinutes, input.timeZone),
-        end: zonedTimeToUtc(dateStr, r.endMinutes, input.timeZone),
-      });
+      for (const [from, to] of subtractRanges([r.startMinutes, r.endMinutes], blocks)) {
+        open.push({
+          start: zonedTimeToUtc(dateStr, from, input.timeZone),
+          end: zonedTimeToUtc(dateStr, to, input.timeZone),
+        });
+      }
     }
   }
   const openMinutes = open.reduce((sum, o) => sum + overlapMinutes(o, window), 0);

@@ -122,3 +122,17 @@ export async function createGoogleMeetMeeting(opts: {
   if (!joinUrl) throw new Error("Google Calendar did not return a Meet link");
   return { joinUrl, meetingId: data.id };
 }
+
+/** Deletes the calendar event (and with it the Meet link). sendUpdates=none:
+ * the client hears about the cancellation from our own email, not Google's.
+ * An event that's already gone counts as done. */
+export async function deleteGoogleMeetEvent(eventId: string): Promise<void> {
+  const accessToken = await getAccessToken();
+  const res = await fetch(
+    `https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(eventId)}?sendUpdates=none`,
+    { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  if (!res.ok && res.status !== 404 && res.status !== 410) {
+    throw new Error(`Google Calendar event deletion failed: ${res.status} ${await res.text()}`);
+  }
+}

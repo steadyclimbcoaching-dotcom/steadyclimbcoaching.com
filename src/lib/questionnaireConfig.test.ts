@@ -13,13 +13,14 @@ const withCustom: QuestionnaireConfig = {
 };
 
 describe("normalizeConfig", () => {
-  it("keeps the two required built-ins required and visible, whatever was saved", () => {
+  it("keeps the required built-ins required and visible, whatever was saved", () => {
     const c = normalizeConfig({
       ...DEFAULT_QUESTIONNAIRE_CONFIG,
       questions: DEFAULT_QUESTIONNAIRE_CONFIG.questions.map((q) => ({ ...q, required: false, hidden: true })),
     });
     const goals = c.questions.find((q) => q.id === "goals")!;
     expect(goals).toMatchObject({ required: true, hidden: false });
+    expect(c.questions.find((q) => q.id === "injuriesLimitations")).toMatchObject({ required: true, hidden: false });
     // Optional built-ins may be hidden.
     expect(c.questions.find((q) => q.id === "availability")!.hidden).toBe(true);
   });
@@ -44,10 +45,10 @@ describe("normalizeConfig", () => {
 
 describe("validateAnswers", () => {
   it("maps built-ins to columns and keeps custom answers with their question text", () => {
-    const r = validateAnswers(withCustom, { goals: " Strength ", activityLevel: "Low", q_source: "Friend", q_hack: "ignored" });
+    const r = validateAnswers(withCustom, { goals: " Strength ", activityLevel: "Low", injuriesLimitations: "None", q_source: "Friend", q_hack: "ignored" });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.value.builtIn).toMatchObject({ goals: "Strength", activityLevel: "Low", injuriesLimitations: null });
+    expect(r.value.builtIn).toMatchObject({ goals: "Strength", activityLevel: "Low", injuriesLimitations: "None", availability: null });
     expect(r.value.custom).toEqual([{ questionId: "q_source", label: "How did you hear about me?", answer: "Friend" }]);
   });
 
@@ -55,7 +56,7 @@ describe("validateAnswers", () => {
     const r = validateAnswers(withCustom, { goals: "x", q_source: "TikTok" });
     expect(r.ok).toBe(false);
     if (r.ok) return;
-    expect(Object.keys(r.errors).sort()).toEqual(["activityLevel", "q_source"]);
+    expect(Object.keys(r.errors).sort()).toEqual(["activityLevel", "injuriesLimitations", "q_source"]);
   });
 });
 

@@ -78,6 +78,64 @@ describe("getAvailableSlots", () => {
     expect(today!.slots).toContain(openStart.toISOString());
   });
 
+  it("blocks only the chosen hours when a block has times", async () => {
+    await seedAllDaysOpen();
+    const dateStr = dateStringInTimeZone(new Date(NOW.getTime() + 3 * 24 * 60 * 60_000), BOOKING_TIMEZONE);
+    // 10:00-12:30 blocked: the 10 and 11 o'clock hours and the 12:00 hour
+    // (which would run into the block) close; 9:00 and 13:00 stay open.
+    await db.insert(blockedDates).values({ date: dateStr, startMinutes: 10 * 60, endMinutes: 12 * 60 + 30, reason: "dentist" });
+
+    const day = (await getAvailableSlots("training_session")).find((d) => d.date === dateStr);
+    expect(day).toBeDefined();
+    const at = (h: number) => zonedTimeToUtc(dateStr, h * 60, BOOKING_TIMEZONE).toISOString();
+    expect(day!.slots).toContain(at(9));
+    expect(day!.slots).not.toContain(at(10));
+    expect(day!.slots).not.toContain(at(11));
+    expect(day!.slots).not.toContain(at(12));
+    expect(day!.slots).toContain(at(13));
+  });
+
+  it("closes slots that overlap a booking of a different length", async () => {
+    const todayStr = dateStringInTimeZone(NOW, BOOKING_TIMEZONE);
+    await db.insert(availabilityRules).values({
+      dayOfWeek: dayOfWeekForDateString(todayStr),
+      startMinutes: 0,
+      endMinutes: 24 * 60,
+      active: true,
+    });
+    // A 30-minute call at 3:30pm must close the hour-long 3:00pm session.
+    const callStart = zonedTimeToUtc(todayStr, 15 * 60 + 30, BOOKING_TIMEZONE);
+    await db.insert(bookings).values({
+      sessionType: "discovery_call",
+      scheduledStart: callStart,
+      scheduledEnd: new Date(callStart.getTime() + 30 * 60_000),
+      clientName: "Caller",
+      clientEmail: "caller@example.com",
+      status: "confirmed",
+    });
+
+    const today = (await getAvailableSlots("training_session")).find((d) => d.date === todayStr);
+    expect(today!.slots).not.toContain(zonedTimeToUtc(todayStr, 15 * 60, BOOKING_TIMEZONE).toISOString());
+    expect(today!.slots).toContain(zonedTimeToUtc(todayStr, 16 * 60, BOOKING_TIMEZONE).toISOString());
+  });
+
+  it("frees the slot again once a booking is cancelled", async () => {
+    await seedAllDaysOpen();
+    const todayStr = dateStringInTimeZone(NOW, BOOKING_TIMEZONE);
+    const start = zonedTimeToUtc(todayStr, 15 * 60, BOOKING_TIMEZONE);
+    await db.insert(bookings).values({
+      sessionType: "training_session",
+      scheduledStart: start,
+      scheduledEnd: new Date(start.getTime() + 60 * 60_000),
+      clientName: "Gone",
+      clientEmail: "gone@example.com",
+      status: "cancelled",
+    });
+
+    const today = (await getAvailableSlots("training_session")).find((d) => d.date === todayStr);
+    expect(today!.slots).toContain(start.toISOString());
+  });
+
   it("never returns a slot inside the minimum-notice window", async () => {
     await seedAllDaysOpen();
     const todayStr = dateStringInTimeZone(NOW, BOOKING_TIMEZONE);

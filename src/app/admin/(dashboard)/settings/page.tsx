@@ -70,7 +70,7 @@ async function integrationRows(): Promise<IntegrationRow[]> {
         ? "TRAINER_NOTIFICATION_EMAIL not set."
         : trainerEmail.endsWith("@example.com")
           ? "Still the example.com placeholder — Richard won't get alerts."
-          : "Set.",
+          : "Set. Gets questionnaire submissions and booking notices (booking notices also go to the contact inbox).",
     },
     {
       name: "Spam protection (Turnstile)",
