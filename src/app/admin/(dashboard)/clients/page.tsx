@@ -61,7 +61,34 @@ type ClientRow = {
 
 function fmtDate(d: string | null) {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-US", { timeZone: BOOKING_TIMEZONE, month: "short", day: "numeric", year: "numeric" });
+  return new Date(d).toLocaleDateString("en-US", {
+    timeZone: BOOKING_TIMEZONE,
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
+
+function Waiver({ signed, sessions, hideEmpty }: { signed: boolean; sessions: number; hideEmpty?: boolean }) {
+  if (signed) {
+    return (
+      <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">
+        {hideEmpty ? "Waiver signed" : "Signed"}
+      </Badge>
+    );
+  }
+  if (sessions > 0) {
+    return (
+      <Badge variant="outline" className="border-destructive/40 text-destructive">
+        {hideEmpty ? "Waiver missing" : "Missing"}
+      </Badge>
+    );
+  }
+  return hideEmpty ? null : <span className="text-muted-foreground">—</span>;
+}
+
+function plural(n: number, word: string) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 export default async function ClientsPage({
@@ -84,7 +111,9 @@ export default async function ClientsPage({
       select * from clients where ${where}
       order by last_activity desc nulls last, email
       limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`) as unknown as Promise<ClientRow[]>,
-    db.execute(sql`${CLIENTS_CTE} select count(*) as n from clients where ${where}`) as unknown as Promise<{ n: string }[]>,
+    db.execute(sql`${CLIENTS_CTE} select count(*) as n from clients where ${where}`) as unknown as Promise<
+      { n: string }[]
+    >,
     db.execute(sql`${CLIENTS_CTE}
       select count(*) as contacts,
              count(*) filter (where sessions >= 1) as paying,
@@ -139,54 +168,88 @@ export default async function ClientsPage({
           />
         </CardHeader>
         <CardContent className="px-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">Client</TableHead>
-                <TableHead>First booked</TableHead>
-                <TableHead className="text-right">Calls</TableHead>
-                <TableHead className="text-right">Sessions</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
-                <TableHead>Last session</TableHead>
-                <TableHead>Next session</TableHead>
-                <TableHead className="pr-6">Waiver</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {list.length === 0 && (
+          {/* Phones: one tappable card per client instead of a wide table. */}
+          <ul className="flex flex-col gap-3 px-4 md:hidden">
+            {list.length === 0 && (
+              <li className="py-10 text-center text-sm text-muted-foreground">No clients match.</li>
+            )}
+            {list.map((c) => (
+              <li key={c.email}>
+                <Link
+                  href={`/admin/clients/${encodeURIComponent(c.email)}`}
+                  className="block rounded-lg border p-4 transition-colors hover:bg-muted/50"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{c.name}</p>
+                      <p className="truncate text-xs text-muted-foreground">{c.email}</p>
+                    </div>
+                    <Waiver signed={!!c.waiver_signed} sessions={Number(c.sessions)} hideEmpty />
+                  </div>
+                  <p className="mt-3 text-sm">
+                    {plural(Number(c.sessions), "session")} · {plural(Number(c.calls), "call")}
+                    <span className="text-muted-foreground"> · </span>
+                    <span className="tabular-nums">{formatMoney(Number(c.revenue_cents))}</span>
+                  </p>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {c.next_session
+                      ? `Next session ${fmtDate(c.next_session)}`
+                      : c.last_session
+                        ? `Last session ${fmtDate(c.last_session)}`
+                        : `First booked ${fmtDate(c.first_seen)}`}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
-                    No clients match.
-                  </TableCell>
+                  <TableHead className="pl-6">Client</TableHead>
+                  <TableHead>First booked</TableHead>
+                  <TableHead className="text-right">Calls</TableHead>
+                  <TableHead className="text-right">Sessions</TableHead>
+                  <TableHead className="text-right">Revenue</TableHead>
+                  <TableHead>Last session</TableHead>
+                  <TableHead>Next session</TableHead>
+                  <TableHead className="pr-6">Waiver</TableHead>
                 </TableRow>
-              )}
-              {list.map((c) => (
-                <TableRow key={c.email}>
-                  <TableCell className="pl-6">
-                    <Link href={`/admin/clients/${encodeURIComponent(c.email)}`} className="font-medium hover:underline">
-                      {c.name}
-                    </Link>
-                    <p className="text-xs text-muted-foreground">{c.email}</p>
-                  </TableCell>
-                  <TableCell className="whitespace-nowrap">{fmtDate(c.first_seen)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{c.calls}</TableCell>
-                  <TableCell className="text-right tabular-nums">{c.sessions}</TableCell>
-                  <TableCell className="text-right tabular-nums">{formatMoney(Number(c.revenue_cents))}</TableCell>
-                  <TableCell className="whitespace-nowrap">{fmtDate(c.last_session)}</TableCell>
-                  <TableCell className="whitespace-nowrap">{fmtDate(c.next_session)}</TableCell>
-                  <TableCell className="pr-6">
-                    {c.waiver_signed ? (
-                      <Badge variant="outline" className="border-primary/40 bg-primary/10 text-primary">Signed</Badge>
-                    ) : Number(c.sessions) > 0 ? (
-                      <Badge variant="outline" className="border-destructive/40 text-destructive">Missing</Badge>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {list.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
+                      No clients match.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {list.map((c) => (
+                  <TableRow key={c.email}>
+                    <TableCell className="pl-6">
+                      <Link
+                        href={`/admin/clients/${encodeURIComponent(c.email)}`}
+                        className="font-medium hover:underline"
+                      >
+                        {c.name}
+                      </Link>
+                      <p className="text-xs text-muted-foreground">{c.email}</p>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap">{fmtDate(c.first_seen)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{c.calls}</TableCell>
+                    <TableCell className="text-right tabular-nums">{c.sessions}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatMoney(Number(c.revenue_cents))}</TableCell>
+                    <TableCell className="whitespace-nowrap">{fmtDate(c.last_session)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{fmtDate(c.next_session)}</TableCell>
+                    <TableCell className="pr-6">
+                      <Waiver signed={!!c.waiver_signed} sessions={Number(c.sessions)} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
           <TablePagination
             page={page}
             pageSize={PAGE_SIZE}

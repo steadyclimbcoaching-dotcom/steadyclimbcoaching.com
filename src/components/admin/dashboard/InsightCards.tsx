@@ -210,7 +210,8 @@ export function HeatmapCard({ overview }: { overview: Overview }) {
                   <th />
                   {hours.map((h) => (
                     <th key={h} className="font-normal text-muted-foreground">
-                      {hourLabel(h)}
+                      {/* Every other hour on phones, so the grid fits without scrolling. */}
+                      <span className={h % 2 ? "max-sm:hidden" : undefined}>{hourLabel(h)}</span>
                     </th>
                   ))}
                 </tr>
@@ -223,7 +224,7 @@ export function HeatmapCard({ overview }: { overview: Overview }) {
                       <td
                         key={h}
                         title={`${DAYS[d]} ${hourLabel(h)}: ${row[h]} booking${row[h] === 1 ? "" : "s"}`}
-                        className="h-6 min-w-5 rounded-sm bg-muted"
+                        className="h-6 min-w-3 rounded-sm bg-muted sm:min-w-5"
                         style={row[h] ? { background: `color-mix(in oklab, var(--chart-2) ${20 + (row[h] / max) * 80}%, transparent)` } : undefined}
                       >
                         <span className="sr-only">{row[h]}</span>

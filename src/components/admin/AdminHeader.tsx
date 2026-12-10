@@ -50,26 +50,34 @@ export default function AdminHeader() {
     <header className="sticky top-0 z-10 flex h-14 shrink-0 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <SidebarTrigger className="-ml-1" />
       <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
-      <Breadcrumb>
-        <BreadcrumbList>
-          {crumbs.map((c, i) => (
-            <Fragment key={c.href}>
-              {i > 0 && <BreadcrumbSeparator />}
-              <BreadcrumbItem>
-                {i === crumbs.length - 1 ? (
-                  <BreadcrumbPage>{c.label}</BreadcrumbPage>
-                ) : (
-                  <BreadcrumbLink asChild>
-                    <Link href={c.href}>{c.label}</Link>
-                  </BreadcrumbLink>
-                )}
-              </BreadcrumbItem>
-            </Fragment>
-          ))}
+      {/* Phones show only the current page, on one line: the full trail wrapped
+          onto two or three lines and spilled out of the header. Each page has
+          its own heading (and a back link where it's nested). */}
+      <Breadcrumb className="min-w-0">
+        <BreadcrumbList className="flex-nowrap">
+          {crumbs.map((c, i) => {
+            const last = i === crumbs.length - 1;
+            return (
+              <Fragment key={c.href}>
+                {i > 0 && <BreadcrumbSeparator className="hidden md:block" />}
+                <BreadcrumbItem className={last ? "min-w-0" : "hidden md:inline-flex"}>
+                  {last ? (
+                    <BreadcrumbPage className="truncate">{c.label}</BreadcrumbPage>
+                  ) : (
+                    <BreadcrumbLink asChild>
+                      <Link href={c.href} className="whitespace-nowrap">
+                        {c.label}
+                      </Link>
+                    </BreadcrumbLink>
+                  )}
+                </BreadcrumbItem>
+              </Fragment>
+            );
+          })}
         </BreadcrumbList>
       </Breadcrumb>
       {/* Quick actions Richard would otherwise dig for. Icons only on phones. */}
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/availability#blocked-dates" aria-label="Block a date">
             <CalendarX2 />
