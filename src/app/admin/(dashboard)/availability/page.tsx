@@ -1,8 +1,10 @@
 import { db } from "@/lib/db";
 import { availabilityRules, blockedDates } from "@/lib/db/schema";
 import { asc } from "drizzle-orm";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
 import { getCurrentAdminRole } from "@/lib/adminAuth";
+import PageHeading from "@/components/admin/PageHeading";
 import AvailabilityRulesEditor from "@/components/admin/AvailabilityRulesEditor";
 import BlockedDatesEditor from "@/components/admin/BlockedDatesEditor";
 import VideoCallsCard from "@/components/admin/VideoCallsCard";
@@ -23,40 +25,38 @@ export default async function AvailabilityAdminPage() {
       .find((p) => p.type === "timeZoneName")?.value ?? BOOKING_TIMEZONE;
 
   return (
-    <div className="mx-auto max-w-3xl p-4 md:p-6">
-      <h1 className="text-2xl font-semibold tracking-tight text-text-primary">
-        Availability
-      </h1>
-      <p className="mt-2 font-body text-sm text-text-muted">
-        All times below are in {timeZoneName} ({BOOKING_TIMEZONE}).
-        {/* The env var is only actionable for the agency. */}
-        {role === "agency" && (
-          <>
-            {" "}Set <code>TRAINER_TIMEZONE</code> to change it.
-          </>
-        )}
-      </p>
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
+      <PageHeading
+        title="Availability"
+        description={`When clients can book you. All times are ${timeZoneName}.${
+          // The env var is only actionable for the agency.
+          role === "agency" ? ` Set TRAINER_TIMEZONE to change it (now ${BOOKING_TIMEZONE}).` : ""
+        }`}
+      />
 
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold text-text-primary">
-          Weekly hours
-        </h2>
-        <AvailabilityRulesEditor initialRules={rules} />
-      </section>
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
+        <Card>
+          <CardHeader>
+            <CardTitle>Weekly hours</CardTitle>
+            <CardDescription>Your regular open hours, repeated every week.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <AvailabilityRulesEditor initialRules={rules} />
+          </CardContent>
+        </Card>
 
-      <section id="blocked-dates" className="mt-12 scroll-mt-20">
-        <h2 className="text-lg font-semibold text-text-primary">
-          Blocked dates and times
-        </h2>
-        <p className="mt-1 font-body text-sm text-text-muted">
-          Block a whole day, or untick &ldquo;All day&rdquo; to block just a few hours.
-        </p>
-        <BlockedDatesEditor initialBlockedDates={blocked} />
-      </section>
-
-      <div className="mt-12">
-        <VideoCallsCard />
+        <Card id="blocked-dates" className="scroll-mt-20">
+          <CardHeader>
+            <CardTitle>Time off</CardTitle>
+            <CardDescription>Block a whole day or a few hours. Existing bookings aren&apos;t affected.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <BlockedDatesEditor initialBlockedDates={blocked} />
+          </CardContent>
+        </Card>
       </div>
+
+      <VideoCallsCard />
     </div>
   );
 }

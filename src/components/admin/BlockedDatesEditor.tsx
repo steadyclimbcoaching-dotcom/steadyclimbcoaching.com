@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { minutesToTimeInput, timeInputToMinutes } from "@/lib/timeInput";
+import { CalendarX2, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { minutesToLabel, timeInputToMinutes } from "@/lib/timeInput";
 
 interface BlockedDate {
   id: number;
@@ -23,8 +26,23 @@ function formatDate(date: string): string {
   });
 }
 
+function formatRange(d: BlockedDate): string {
+  return d.startMinutes == null || d.endMinutes == null
+    ? "All day"
+    : `${minutesToLabel(d.startMinutes)} – ${minutesToLabel(d.endMinutes)}`;
+}
+
 function sortBlocks(a: BlockedDate, b: BlockedDate) {
   return a.date.localeCompare(b.date) || (a.startMinutes ?? -1) - (b.startMinutes ?? -1);
+}
+
+function Field({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className={`flex flex-col gap-1.5 text-sm font-medium ${className ?? ""}`}>
+      {label}
+      {children}
+    </label>
+  );
 }
 
 export default function BlockedDatesEditor({
@@ -57,7 +75,11 @@ export default function BlockedDatesEditor({
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.error ?? "Failed to add");
+        setError(
+          data.error === "start must be before end"
+            ? "The end time needs to be after the start time."
+            : (data.error ?? "Couldn't save — please try again."),
+        );
         return;
       }
       setDates((prev) => [...prev, data.blockedDate].sort(sortBlocks));
@@ -68,91 +90,80 @@ export default function BlockedDatesEditor({
     }
   }
 
-  async function removeBlockedDate(id: number) {
-    if (!window.confirm("Unblock this time?")) return;
+  async function removeBlockedDate(d: BlockedDate) {
+    if (!window.confirm(`Unblock ${formatDate(d.date)} (${formatRange(d).toLowerCase()})?`)) return;
     setError(null);
     const res = await fetch("/api/admin/blocked-dates", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id }),
+      body: JSON.stringify({ id: d.id }),
     });
     if (!res.ok) {
-      setError("Failed to remove — please try again.");
+      setError("Couldn't remove — please try again.");
       return;
     }
-    setDates((prev) => prev.filter((d) => d.id !== id));
+    setDates((prev) => prev.filter((x) => x.id !== d.id));
   }
 
   return (
-    <div className="admin-card mt-4 p-5">
-      <div className="flex flex-col divide-y divide-text-muted/10">
-        {dates.length === 0 && (
-          <p className="py-4 font-body text-text-muted">Nothing blocked.</p>
-        )}
-        {dates.map((d) => (
-          <div key={d.id} className="flex items-center justify-between gap-3 py-3">
-            <p className="font-body text-text-secondary">
-              {formatDate(d.date)} —{" "}
-              {d.startMinutes == null || d.endMinutes == null
-                ? "all day"
-                : `${minutesToTimeInput(d.startMinutes)} to ${minutesToTimeInput(d.endMinutes)}`}
-              {d.reason ? ` — ${d.reason}` : ""}
-            </p>
-            <button
-              onClick={() => removeBlockedDate(d.id)}
-              className="admin-btn-danger px-3 py-1.5 font-body text-sm"
-            >
-              Remove
-            </button>
-          </div>
-        ))}
-      </div>
+    <div className="flex flex-col gap-6">
+      {dates.length === 0 ? (
+        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Nothing blocked.</p>
+      ) : (
+        <ul className="flex flex-col divide-y rounded-lg border">
+          {dates.map((d) => (
+            <li key={d.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+              <div className="min-w-0 text-sm">
+                <p>
+                  <span className="font-medium">{formatDate(d.date)}</span>
+                  <span className="text-muted-foreground tabular-nums"> · {formatRange(d)}</span>
+                </p>
+                {d.reason && <p className="truncate text-xs text-muted-foreground">{d.reason}</p>}
+              </div>
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={`Unblock ${formatDate(d.date)}`}
+                className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                onClick={() => removeBlockedDate(d)}
+              >
+                <Trash2 />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      <form onSubmit={addBlockedDate} className="mt-6 flex flex-wrap items-end gap-3 border-t border-text-muted/10 pt-6">
-        <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
-          Date
-          <input
-            type="date"
-            required
-            className="input"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
+      <form onSubmit={addBlockedDate} className="flex flex-col gap-3">
+        <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
+          <Field label="Date">
+            <Input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+          {!allDay && (
+            <>
+              <Field label="From">
+                <Input type="time" required value={start} onChange={(e) => setStart(e.target.value)} />
+              </Field>
+              <Field label="To">
+                <Input type="time" required value={end} onChange={(e) => setEnd(e.target.value)} />
+              </Field>
+            </>
+          )}
+        </div>
+        <label className="flex w-fit items-center gap-2 text-sm">
+          <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} className="size-4 accent-primary" />
+          All day <span className="text-muted-foreground">(untick to block just some hours)</span>
         </label>
-        <label className="flex items-center gap-2 self-center pt-5 font-body text-sm text-text-secondary">
-          <input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} />
-          All day
-        </label>
-        {!allDay && (
-          <>
-            <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
-              From
-              <input type="time" required className="input" value={start} onChange={(e) => setStart(e.target.value)} />
-            </label>
-            <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
-              To
-              <input type="time" required className="input" value={end} onChange={(e) => setEnd(e.target.value)} />
-            </label>
-          </>
-        )}
-        <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
-          Reason (optional)
-          <input
-            type="text"
-            className="input"
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-        >
-          {allDay ? "Block date" : "Block time"}
-        </button>
+        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+          <Field label="Reason (optional, only you see this)">
+            <Input type="text" maxLength={200} placeholder="e.g. Holiday, dentist" value={reason} onChange={(e) => setReason(e.target.value)} />
+          </Field>
+          <Button type="submit" disabled={submitting}>
+            <CalendarX2 /> {allDay ? "Block day" : "Block time"}
+          </Button>
+        </div>
       </form>
-      {error && <p className="mt-2 font-body text-sm text-destructive">{error}</p>}
+      {error && <p className="-mt-3 text-sm text-destructive">{error}</p>}
     </div>
   );
 }
