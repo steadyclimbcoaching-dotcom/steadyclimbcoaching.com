@@ -117,10 +117,15 @@ describe("POST /api/webhooks/stripe", () => {
     const [confirmedBooking] = await db.select().from(bookings).where(eq(bookings.id, booking.id));
     expect(confirmedBooking.status).toBe("confirmed");
 
-    expect(sendEmailMock).toHaveBeenCalledTimes(1);
+    // The client's confirmation first, then a notice to the business inbox
+    // and the trainer address.
+    expect(sendEmailMock).toHaveBeenCalledTimes(3);
     const emailArgs = sendEmailMock.mock.calls[0][0];
     expect(emailArgs.to).toBe("paying-client@example.com");
     expect(emailArgs.html).toContain(`/questionnaire?email=paying-client%40example.com&booking=${booking.id}`);
+    const notices = sendEmailMock.mock.calls.slice(1).map((c) => c[0]);
+    expect(notices.map((n) => n.to)).toContain("info@steadyclimbcoaching.com");
+    expect(notices[0].subject).toMatch(/^New booking:/);
 
     // Second layer of idempotency: dedupe on Stripe's own event id. A
     // retried delivery of the identical event must be a genuine no-op, not
@@ -131,7 +136,7 @@ describe("POST /api/webhooks/stripe", () => {
 
     expect(replayRes.status).toBe(200);
     expect(replayBody).toEqual({ received: true, duplicate: true });
-    expect(sendEmailMock).toHaveBeenCalledTimes(1); // still just the one real send
+    expect(sendEmailMock).toHaveBeenCalledTimes(3); // nothing more on replay
   });
 
   it("still confirms the booking and sends the email when video-meeting creation fails", async () => {
@@ -151,9 +156,24 @@ describe("POST /api/webhooks/stripe", () => {
     expect(confirmedBooking.status).toBe("confirmed");
     expect(confirmedBooking.videoJoinUrl).toBeNull();
 
-    expect(sendEmailMock).toHaveBeenCalledTimes(1);
     const emailArgs = sendEmailMock.mock.calls[0][0];
     expect(emailArgs.to).toBe("paying-client@example.com");
+  });
+
+  it("never revives a booking Richard cancelled, and flags the payment for a refund", async () => {
+    const booking = await seedPendingBooking();
+    await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, booking.id));
+    const { POST } = await import("./route");
+
+    const res = await POST(signedRequest(completedCheckoutEvent));
+    await flushAfterCallbacks();
+    expect(res.status).toBe(200);
+
+    const [row] = await db.select().from(bookings).where(eq(bookings.id, booking.id));
+    expect(row.status).toBe("cancelled");
+    expect(sendEmailMock).not.toHaveBeenCalled();
+    const failures = await db.select().from(notificationFailures);
+    expect(failures).toMatchObject([{ context: "paid_after_cancel", bookingId: booking.id }]);
   });
 
   it("records a notification failure the trainer can see when the email double-fails", async () => {

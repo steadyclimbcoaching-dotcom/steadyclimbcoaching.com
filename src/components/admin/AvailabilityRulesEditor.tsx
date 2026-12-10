@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { minutesToTimeInput, timeInputToMinutes } from "@/lib/timeInput";
 
 interface Rule {
   id: number;
@@ -11,19 +12,6 @@ interface Rule {
 }
 
 const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-function minutesToTimeInput(minutes: number): string {
-  const h = Math.floor(minutes / 60)
-    .toString()
-    .padStart(2, "0");
-  const m = (minutes % 60).toString().padStart(2, "0");
-  return `${h}:${m}`;
-}
-
-function timeInputToMinutes(value: string): number {
-  const [h, m] = value.split(":").map(Number);
-  return h * 60 + m;
-}
 
 export default function AvailabilityRulesEditor({ initialRules }: { initialRules: Rule[] }) {
   const [rules, setRules] = useState(initialRules);
@@ -58,6 +46,51 @@ export default function AvailabilityRulesEditor({ initialRules }: { initialRules
     }
   }
 
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editDay, setEditDay] = useState(1);
+  const [editStart, setEditStart] = useState("09:00");
+  const [editEnd, setEditEnd] = useState("17:00");
+
+  function startEdit(r: Rule) {
+    setError(null);
+    setEditingId(r.id);
+    setEditDay(r.dayOfWeek);
+    setEditStart(minutesToTimeInput(r.startMinutes));
+    setEditEnd(minutesToTimeInput(r.endMinutes));
+  }
+
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (editingId === null) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/admin/availability-rules", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editingId,
+          dayOfWeek: editDay,
+          startMinutes: timeInputToMinutes(editStart),
+          endMinutes: timeInputToMinutes(editEnd),
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error ?? "Failed to save — please try again.");
+        return;
+      }
+      setRules((prev) =>
+        prev
+          .map((r) => (r.id === editingId ? data.rule : r))
+          .sort((a, b) => a.dayOfWeek - b.dayOfWeek || a.startMinutes - b.startMinutes),
+      );
+      setEditingId(null);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   async function deleteRule(id: number) {
     if (!window.confirm("Remove these hours?")) return;
     setError(null);
@@ -81,20 +114,67 @@ export default function AvailabilityRulesEditor({ initialRules }: { initialRules
             No availability set — the booking calendar will show no open slots until you add hours.
           </p>
         )}
-        {rules.map((r) => (
-          <div key={r.id} className="flex items-center justify-between py-3">
-            <p className="font-body text-text-secondary">
-              {DAY_NAMES[r.dayOfWeek]} — {minutesToTimeInput(r.startMinutes)} to{" "}
-              {minutesToTimeInput(r.endMinutes)}
-            </p>
-            <button
-              onClick={() => deleteRule(r.id)}
-              className="admin-btn-danger px-3 py-1.5 font-body text-sm"
-            >
-              Remove
-            </button>
-          </div>
-        ))}
+        {rules.map((r) =>
+          editingId === r.id ? (
+            <form key={r.id} onSubmit={saveEdit} className="flex flex-wrap items-end gap-3 py-3">
+              <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
+                Day
+                <select className="input" value={editDay} onChange={(e) => setEditDay(Number(e.target.value))}>
+                  {DAY_NAMES.map((name, i) => (
+                    <option key={i} value={i}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
+                Start
+                <input type="time" required className="input" value={editStart} onChange={(e) => setEditStart(e.target.value)} />
+              </label>
+              <label className="flex flex-col gap-1 font-body text-sm text-text-secondary">
+                End
+                <input type="time" required className="input" value={editEnd} onChange={(e) => setEditEnd(e.target.value)} />
+              </label>
+              <div className="flex gap-2">
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                >
+                  Save
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditingId(null)}
+                  className="rounded-md border px-3 py-1.5 font-body text-sm hover:bg-accent"
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
+          ) : (
+            <div key={r.id} className="flex items-center justify-between gap-3 py-3">
+              <p className="font-body text-text-secondary">
+                {DAY_NAMES[r.dayOfWeek]} — {minutesToTimeInput(r.startMinutes)} to{" "}
+                {minutesToTimeInput(r.endMinutes)}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => startEdit(r)}
+                  className="rounded-md border px-3 py-1.5 font-body text-sm hover:bg-accent"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => deleteRule(r.id)}
+                  className="admin-btn-danger px-3 py-1.5 font-body text-sm"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ),
+        )}
       </div>
 
       <form onSubmit={addRule} className="mt-6 flex flex-wrap items-end gap-3 border-t border-text-muted/10 pt-6">

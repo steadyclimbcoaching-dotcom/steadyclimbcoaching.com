@@ -8,6 +8,7 @@ import {
   rangeBounds,
   rate,
   scheduleUtilization,
+  subtractRanges,
   weekdayHourCounts,
 } from "./adminMetricsMath";
 import { classifyTrafficSource, captureTrafficSource } from "./trafficSource";
@@ -62,6 +63,14 @@ describe("chart buckets", () => {
   });
 });
 
+describe("subtractRanges", () => {
+  it("cuts blocks out of a range", () => {
+    expect(subtractRanges([540, 1020], [[600, 660]])).toEqual([[540, 600], [660, 1020]]);
+    expect(subtractRanges([540, 600], [[500, 700]])).toEqual([]);
+    expect(subtractRanges([540, 600], [[600, 700]])).toEqual([[540, 600]]);
+  });
+});
+
 describe("scheduleUtilization", () => {
   // Open 9:00–11:00 every Friday (2 hours).
   const rules = [{ dayOfWeek: 5, startMinutes: 9 * 60, endMinutes: 11 * 60 }];
@@ -92,6 +101,19 @@ describe("scheduleUtilization", () => {
     });
     expect(result.openMinutes).toBe(0);
     expect(result.utilization).toBeNull();
+  });
+
+  it("takes blocked hours out of a day's capacity", () => {
+    const result = scheduleUtilization({
+      rules,
+      blockedDates: new Set(),
+      blockedTimes: new Map([["2026-09-11", [[9 * 60 + 30, 10 * 60] as [number, number]]]]),
+      bookings: [],
+      now: NOW,
+      days: 7,
+      timeZone: TZ,
+    });
+    expect(result.openMinutes).toBe(90);
   });
 
   it("doesn't count hours of today that have already passed", () => {

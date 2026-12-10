@@ -5,8 +5,9 @@ import Stripe from "stripe";
 import { getStripe } from "@/lib/stripe";
 import { db } from "@/lib/db";
 import { bookings, checkoutSessions, processedWebhookEvents } from "@/lib/db/schema";
-import { eq, and, ne } from "drizzle-orm";
+import { eq, and, ne, inArray } from "drizzle-orm";
 import { sendEmail } from "@/lib/email";
+import { notifyOwnerOfBooking } from "@/lib/ownerNotifications";
 import { recordNotificationFailure } from "@/lib/notificationFailures";
 import { bookingConfirmationEmailHtml, questionnaireUrlFor } from "@/lib/bookingEmails";
 import { createZoomMeeting } from "@/lib/video/zoom";
@@ -120,10 +121,26 @@ async function confirmBookingAndNotify(bookingId: number, clientEmail: string) {
   const updated = await db
     .update(bookings)
     .set({ status: "confirmed" })
-    .where(and(eq(bookings.id, bookingId), ne(bookings.status, "confirmed")))
+    // Never 'cancelled': Richard cancelled it, so a late payment must not
+    // bring it back (and possibly double-book the freed slot).
+    .where(and(eq(bookings.id, bookingId), inArray(bookings.status, ["pending_payment", "expired"])))
     .returning();
 
-  if (updated.length === 0) return; // already confirmed — genuine no-op
+  if (updated.length === 0) {
+    const [current] = await db.select({ status: bookings.status }).from(bookings).where(eq(bookings.id, bookingId));
+    if (current?.status === "cancelled") {
+      // Paid for a booking that had already been cancelled: surface it so
+      // Richard can refund it from the admin.
+      console.error(`[stripe-webhook] payment completed for cancelled booking ${bookingId}`);
+      await recordNotificationFailure({
+        context: "paid_after_cancel",
+        recipientEmail: clientEmail,
+        errorMessage: `Payment went through for booking #${bookingId} after it was cancelled. Refund it from the Bookings page.`,
+        bookingId,
+      });
+    }
+    return; // already confirmed, or cancelled (handled above)
+  }
   const booking = updated[0];
 
   let joinUrl = booking.videoJoinUrl;
@@ -180,4 +197,13 @@ async function confirmBookingAndNotify(bookingId: number, clientEmail: string) {
       bookingId,
     });
   }
+  await notifyOwnerOfBooking({
+    event: "booked",
+    clientName: booking.clientName,
+    clientEmail,
+    label: pricing.label,
+    start: booking.scheduledStart,
+    meetingFormat: booking.videoProvider,
+    note: "Paid in full through Stripe.",
+  });
 }

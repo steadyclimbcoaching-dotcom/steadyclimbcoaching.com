@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function AvailabilityAdminPage() {
   const [rules, blocked] = await Promise.all([
     db.select().from(availabilityRules).orderBy(asc(availabilityRules.dayOfWeek), asc(availabilityRules.startMinutes)),
-    db.select().from(blockedDates).orderBy(asc(blockedDates.date)),
+    db.select().from(blockedDates).orderBy(asc(blockedDates.date), asc(blockedDates.startMinutes)),
   ]);
 
   const role = await getCurrentAdminRole();
@@ -46,8 +46,11 @@ export default async function AvailabilityAdminPage() {
 
       <section id="blocked-dates" className="mt-12 scroll-mt-20">
         <h2 className="text-lg font-semibold text-text-primary">
-          Blocked dates
+          Blocked dates and times
         </h2>
+        <p className="mt-1 font-body text-sm text-text-muted">
+          Block a whole day, or untick &ldquo;All day&rdquo; to block just a few hours.
+        </p>
         <BlockedDatesEditor initialBlockedDates={blocked} />
       </section>
 

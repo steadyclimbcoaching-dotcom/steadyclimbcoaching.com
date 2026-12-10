@@ -58,8 +58,12 @@ describe("POST /api/booking/confirm-call", () => {
     // Relative path for the on-page button; email address URL-encoded.
     expect(body.questionnairePath).toMatch(/^\/questionnaire\?email=ana%2Btest%40example\.com&booking=\d+$/);
 
-    expect(sendEmailMock).toHaveBeenCalledOnce();
-    const email = (sendEmailMock.mock.calls[0] as unknown as [{ html: string }])[0];
+    const sent = (sendEmailMock.mock.calls as unknown as [{ to: string; html: string }][]).map((c) => c[0]);
+    const clientEmails = sent.filter((e) => e.to === "ana+test@example.com");
+    expect(clientEmails).toHaveLength(1);
+    // Richard's inbox hears about it too.
+    expect(sent.some((e) => e.to === "info@steadyclimbcoaching.com")).toBe(true);
+    const email = clientEmails[0];
     expect(email.html).toContain(body.questionnairePath);
     expect(email.html).toContain("Fill out your pre-session questionnaire");
   });

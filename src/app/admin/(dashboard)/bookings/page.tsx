@@ -5,6 +5,7 @@ import PageHeading from "@/components/admin/PageHeading";
 import TableFilters from "@/components/admin/TableFilters";
 import TablePagination, { parsePage } from "@/components/admin/TablePagination";
 import BookingStatusBadge, { sessionTypeLabel } from "@/components/admin/BookingStatusBadge";
+import CancelBookingButton from "@/components/admin/CancelBookingButton";
 import { db } from "@/lib/db";
 import { bookings, checkoutSessions } from "@/lib/db/schema";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
@@ -44,6 +45,7 @@ export default async function BookingsPage({
         b: bookings,
         amountCents: checkoutSessions.amountCents,
         currency: checkoutSessions.currency,
+        refundedAt: checkoutSessions.refundedAt,
       })
       .from(bookings)
       .leftJoin(
@@ -104,18 +106,21 @@ export default async function BookingsPage({
                 <TableHead>When</TableHead>
                 <TableHead>Video</TableHead>
                 <TableHead className="text-right">Paid</TableHead>
-                <TableHead className="pr-6 text-right">Status</TableHead>
+                <TableHead className="text-right">Status</TableHead>
+                <TableHead className="pr-6 text-right">
+                  <span className="sr-only">Actions</span>
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
+                  <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
                     No bookings match.
                   </TableCell>
                 </TableRow>
               )}
-              {rows.map(({ b, amountCents, currency }) => (
+              {rows.map(({ b, amountCents, currency, refundedAt }) => (
                 <TableRow key={b.id}>
                   <TableCell className="pl-6 font-mono text-xs text-muted-foreground">{b.id}</TableCell>
                   <TableCell>
@@ -150,10 +155,31 @@ export default async function BookingsPage({
                     )}
                   </TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {amountCents != null ? formatMoney(amountCents, currency ?? "usd") : <span className="text-muted-foreground">—</span>}
+                    {amountCents != null ? (
+                      <>
+                        <span className={refundedAt ? "text-muted-foreground line-through" : undefined}>
+                          {formatMoney(amountCents, currency ?? "usd")}
+                        </span>
+                        {refundedAt && <span className="block text-xs text-muted-foreground">Refunded</span>}
+                      </>
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <BookingStatusBadge status={b.status} />
                   </TableCell>
                   <TableCell className="pr-6 text-right">
-                    <BookingStatusBadge status={b.status} />
+                    {/* Past sessions are history: nothing to cancel, though a
+                        missed refund can still be issued. */}
+                    {(b.scheduledEnd > now || b.status === "cancelled") && (
+                      <CancelBookingButton
+                        bookingId={b.id}
+                        clientName={b.clientName}
+                        status={b.status}
+                        payment={amountCents != null ? { amountCents, currency: currency ?? "usd", refunded: !!refundedAt } : null}
+                      />
+                    )}
                   </TableCell>
                 </TableRow>
               ))}

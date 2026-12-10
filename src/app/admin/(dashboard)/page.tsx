@@ -14,6 +14,7 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { Button } from "@/components/ui/button";
 import AcknowledgeFailureButton from "@/components/admin/AcknowledgeFailureButton";
 import CopyLinkButton from "@/components/admin/CopyLinkButton";
+import CancelBookingButton from "@/components/admin/CancelBookingButton";
 import BookingStatusBadge, { sessionTypeLabel } from "@/components/admin/BookingStatusBadge";
 import KpiCard from "@/components/admin/dashboard/KpiCard";
 import RangeSelect from "@/components/admin/dashboard/RangeSelect";
@@ -277,6 +278,12 @@ function UpcomingRow({ booking: b, prep }: { booking: UpcomingBooking; prep?: Pr
             </a>
           </Button>
         )}
+        <CancelBookingButton
+          bookingId={b.id}
+          clientName={b.clientName}
+          status={b.status}
+          payment={b.amountCents != null ? { amountCents: b.amountCents, currency: b.currency ?? "usd", refunded: !!b.refundedAt } : null}
+        />
       </div>
     </li>
   );

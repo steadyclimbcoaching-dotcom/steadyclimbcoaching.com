@@ -121,3 +121,57 @@ export function callFollowUpEmailHtml(opts: {
 }
 
 export const BOOK_SESSION_URL = `${SITE_URL}/#book-session`;
+
+// Sent when Richard cancels a booking from the admin (and chooses to tell
+// the client). The refund line only appears when a refund actually went
+// through, so the email never promises money that hasn't moved.
+export function cancellationEmailHtml(opts: {
+  clientName: string;
+  start: Date;
+  label: string;
+  refund?: { amountCents: number; currency: string };
+}): string {
+  const firstName = firstNameOf(opts.clientName);
+  const label = escapeHtml(opts.label);
+  const when = formatWhen(opts.start);
+  const refundLine = opts.refund
+    ? `<p>I&rsquo;ve refunded your payment of ${escapeHtml(formatAmount(opts.refund.amountCents, opts.refund.currency))}. It usually shows on your statement within 5&ndash;10 business days.</p>`
+    : "";
+  return `
+    <p>Hi ${firstName},</p>
+    <p>Your <strong>${label}</strong> on <strong>${when}</strong> has been cancelled.</p>
+    ${refundLine}
+    <p>If you&rsquo;d like to pick another time, you can book here: <a href="${SITE_URL}/#book">${SITE_URL.replace(/^https?:\/\//, "")}/#book</a>. Or just reply to this email.</p>
+    <p>Talk soon,<br />${BRAND.founder}<br />${BRAND.name}</p>
+  `;
+}
+
+function formatAmount(cents: number, currency: string): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: currency.toUpperCase() }).format(cents / 100);
+}
+
+// Internal heads-up to the business inbox for every new booking and every
+// cancellation. Plain and scannable: who, what, when, and a link to the admin.
+export function ownerBookingNoticeHtml(opts: {
+  event: "booked" | "cancelled";
+  clientName: string;
+  clientEmail: string;
+  label: string;
+  start: Date;
+  meetingFormat?: string | null;
+  note?: string;
+}): string {
+  const format =
+    opts.meetingFormat === "in_person" ? "In person" : opts.meetingFormat ? "Video call" : null;
+  return `
+    <p><strong>${opts.event === "booked" ? "New booking" : "Booking cancelled"}</strong></p>
+    <p>
+      ${escapeHtml(opts.label)}<br />
+      ${formatWhen(opts.start)}<br />
+      ${escapeHtml(opts.clientName)} &lt;${escapeHtml(opts.clientEmail)}&gt;
+      ${format ? `<br />${format}` : ""}
+    </p>
+    ${opts.note ? `<p>${escapeHtml(opts.note)}</p>` : ""}
+    <p><a href="${SITE_URL}/admin/bookings">Open bookings in the admin</a></p>
+  `;
+}

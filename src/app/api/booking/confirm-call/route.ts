@@ -9,6 +9,7 @@ import { verifyCallRequestToken } from "@/lib/callRequestToken";
 import { isSlotAvailable } from "@/lib/availability";
 import { getSessionTypes } from "@/lib/bookingConfig";
 import { sendEmail } from "@/lib/email";
+import { notifyOwnerOfBooking } from "@/lib/ownerNotifications";
 import { recordNotificationFailure } from "@/lib/notificationFailures";
 import { bookingConfirmationEmailHtml, questionnairePathFor, questionnaireUrlFor } from "@/lib/bookingEmails";
 import { createZoomMeeting } from "@/lib/video/zoom";
@@ -128,6 +129,14 @@ export async function POST(req: NextRequest) {
         bookingId: booking.id,
       });
     }
+    await notifyOwnerOfBooking({
+      event: "booked",
+      clientName: payload.name,
+      clientEmail: payload.email,
+      label: sessionTypes.discovery_call.label,
+      start: booking.scheduledStart,
+      meetingFormat: payload.videoProvider,
+    });
   });
 
   // The confirmation page offers the questionnaire straight away, so it

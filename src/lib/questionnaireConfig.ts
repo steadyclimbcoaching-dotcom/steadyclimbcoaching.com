@@ -14,7 +14,9 @@ import { z } from "zod";
 
 export const BUILT_IN_KEYS = ["goals", "activityLevel", "injuriesLimitations", "availability"] as const;
 export type BuiltInKey = (typeof BUILT_IN_KEYS)[number];
-const REQUIRED_BUILT_INS: BuiltInKey[] = ["goals", "activityLevel"];
+// Injuries are required too: Richard plans every first session around them,
+// and a blank answer can't be told apart from "none".
+const REQUIRED_BUILT_INS: BuiltInKey[] = ["goals", "activityLevel", "injuriesLimitations"];
 
 export const QUESTION_TYPES = ["short", "long", "choice"] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
@@ -56,7 +58,7 @@ export const DEFAULT_QUESTIONNAIRE_CONFIG: QuestionnaireConfig = {
   questions: [
     { id: "goals", builtIn: "goals", type: "long", required: true, label: "What are you hoping to get out of training?" },
     { id: "activityLevel", builtIn: "activityLevel", type: "long", required: true, label: "How would you describe your current activity level?" },
-    { id: "injuriesLimitations", builtIn: "injuriesLimitations", type: "long", required: false, label: "Any injuries or physical limitations I should know about?" },
+    { id: "injuriesLimitations", builtIn: "injuriesLimitations", type: "long", required: true, label: "Any injuries or physical limitations I should know about?", help: "If there aren't any, just write \"None\"." },
     { id: "availability", builtIn: "availability", type: "long", required: false, label: "What does your availability generally look like?" },
   ],
 };
@@ -79,6 +81,8 @@ export function normalizeConfig(raw: unknown): QuestionnaireConfig {
         ...q,
         type: "long",
         options: undefined,
+        // A config saved before a built-in had help text picks up the default.
+        help: q.help ?? DEFAULT_QUESTIONNAIRE_CONFIG.questions.find((d) => d.id === q.id)?.help,
         required: mustAnswer ? true : q.required,
         hidden: mustAnswer ? false : q.hidden,
       });

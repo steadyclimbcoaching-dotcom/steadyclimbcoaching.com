@@ -1,8 +1,8 @@
-import { and, asc, eq, gte, inArray, isNull, lt, desc, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, gte, inArray, isNull, lt, desc, sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { availabilityRules, blockedDates, bookings, notificationFailures } from "@/lib/db/schema";
+import { availabilityRules, blockedDates, bookings, checkoutSessions, notificationFailures } from "@/lib/db/schema";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
-import { getAvailableSlots } from "@/lib/availability";
+import { getAvailableSlots, splitBlocks } from "@/lib/availability";
 import { dateStringInTimeZone } from "@/lib/timezone";
 import { classifyTrafficSource } from "@/lib/trafficSource";
 import { questionnaireUrlFor } from "@/lib/bookingEmails";
@@ -52,7 +52,7 @@ export interface PeriodTotals {
 async function periodTotals(start: Date, end: Date): Promise<PeriodTotals> {
   const [revenue, booked, conversion, visitors, checkouts, lost] = await Promise.all([
     rows<{ cents: string; n: string; missing: string }>(sql`
-      select coalesce(sum(amount_cents), 0) as cents, count(*) as n,
+      select coalesce(sum(amount_cents - coalesce(refunded_cents, 0)), 0) as cents, count(*) as n,
              count(*) filter (where amount_cents is null) as missing
       from checkout_sessions
       where status = 'completed' and completed_at >= ${ts(start)} and completed_at < ${ts(end)}`),
@@ -127,7 +127,7 @@ async function trend(range: DateRange): Promise<TrendPoint[]> {
   const points: TrendPoint[] = buckets.map((b) => ({ label: b.label, revenue: 0, paidSessions: 0, strategyCalls: 0 }));
   const [revenue, booked] = await Promise.all([
     rows<{ day: string; cents: string }>(sql`
-      select to_char(completed_at at time zone ${TZ}, 'YYYY-MM-DD') as day, coalesce(sum(amount_cents), 0) as cents
+      select to_char(completed_at at time zone ${TZ}, 'YYYY-MM-DD') as day, coalesce(sum(amount_cents - coalesce(refunded_cents, 0)), 0) as cents
       from checkout_sessions
       where status = 'completed' and completed_at >= ${ts(range.start)} and completed_at < ${ts(range.end)}
       group by 1`),
@@ -214,7 +214,7 @@ async function schedule(now: Date): Promise<ScheduleSummary> {
   const horizon = new Date(now.getTime() + 14 * 24 * 60 * 60_000);
   const [rules, blocked, active, trainingSlots, callSlots] = await Promise.all([
     db.select().from(availabilityRules).where(eq(availabilityRules.active, true)),
-    db.select({ date: blockedDates.date }).from(blockedDates).where(gte(blockedDates.date, dateStringInTimeZone(now, TZ))),
+    db.select({ date: blockedDates.date, startMinutes: blockedDates.startMinutes, endMinutes: blockedDates.endMinutes }).from(blockedDates).where(gte(blockedDates.date, dateStringInTimeZone(now, TZ))),
     db
       .select({ start: bookings.scheduledStart, end: bookings.scheduledEnd })
       .from(bookings)
@@ -228,7 +228,8 @@ async function schedule(now: Date): Promise<ScheduleSummary> {
     getAvailableSlots("training_session"),
     getAvailableSlots("discovery_call"),
   ]);
-  const base = { rules, blockedDates: new Set(blocked.map((b) => b.date)), bookings: active, now, timeZone: TZ };
+  const { wholeDays, partial } = splitBlocks(blocked);
+  const base = { rules, blockedDates: wholeDays, blockedTimes: partial, bookings: active, now, timeZone: TZ };
   return {
     next7: scheduleUtilization({ ...base, days: 7 }),
     next14: scheduleUtilization({ ...base, days: 14 }),
@@ -296,8 +297,19 @@ async function prepChecklist(now: Date): Promise<PrepItem[]> {
 
 export async function getUpcomingBookings(limit: number) {
   return db
-    .select()
+    .select({
+      ...getTableColumns(bookings),
+      // The completed payment, if any, so the dashboard can offer a refund
+      // alongside Cancel.
+      amountCents: checkoutSessions.amountCents,
+      currency: checkoutSessions.currency,
+      refundedAt: checkoutSessions.refundedAt,
+    })
     .from(bookings)
+    .leftJoin(
+      checkoutSessions,
+      and(eq(checkoutSessions.bookingId, bookings.id), eq(checkoutSessions.status, "completed")),
+    )
     .where(and(gte(bookings.scheduledStart, new Date()), inArray(bookings.status, ["pending_payment", "confirmed"])))
     .orderBy(asc(bookings.scheduledStart))
     .limit(limit);

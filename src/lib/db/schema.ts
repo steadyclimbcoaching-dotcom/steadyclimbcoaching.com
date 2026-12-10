@@ -124,16 +124,25 @@ export const availabilityRules = pgTable(
   (table) => [index("idx_availability_rules_day").on(table.dayOfWeek)],
 );
 
-// One-off dates the trainer blocks out (vacation, holiday) — checked
-// against the "YYYY-MM-DD" calendar date in BOOKING_TIMEZONE.
-export const blockedDates = pgTable("blocked_dates", {
-  id: bigserial("id", { mode: "number" }).primaryKey(),
-  date: text("date").notNull().unique(),
-  reason: text("reason"),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .notNull()
-    .defaultNow(),
-});
+// One-off time the trainer blocks out (vacation, holiday, an appointment) —
+// checked against the "YYYY-MM-DD" calendar date in BOOKING_TIMEZONE. With
+// no start/end it blocks the whole day; with both it blocks only that
+// wall-clock range (minutes since midnight, local), so a date can hold
+// several partial blocks.
+export const blockedDates = pgTable(
+  "blocked_dates",
+  {
+    id: bigserial("id", { mode: "number" }).primaryKey(),
+    date: text("date").notNull(),
+    startMinutes: integer("start_minutes"),
+    endMinutes: integer("end_minutes"),
+    reason: text("reason"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [index("idx_blocked_dates_date").on(table.date)],
+);
 
 // The booking itself — a specific client, a specific slot. Free
 // (discovery_call) bookings go straight to 'confirmed'; paid
@@ -205,6 +214,11 @@ export const checkoutSessions = pgTable(
     // changes. Null for checkouts completed before this column existed.
     amountCents: integer("amount_cents"),
     currency: text("currency"),
+    // Set when Richard refunds from the admin (cancelling a paid session).
+    // Revenue KPIs subtract refundedCents, so a refunded session isn't income.
+    refundedCents: integer("refunded_cents"),
+    refundedAt: timestamp("refunded_at", { withTimezone: true }),
+    stripeRefundId: text("stripe_refund_id"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
