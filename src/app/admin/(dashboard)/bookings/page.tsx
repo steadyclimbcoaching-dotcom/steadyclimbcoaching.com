@@ -18,10 +18,76 @@ const PAGE_SIZE = 20;
 const STATUSES = ["confirmed", "pending_payment", "cancelled", "expired"];
 const TYPES = ["training_session", "discovery_call"];
 
+type Row = {
+  b: typeof bookings.$inferSelect;
+  amountCents: number | null;
+  currency: string | null;
+  refundedAt: Date | null;
+};
+
+function formatWhen(start: Date, now: Date) {
+  return start.toLocaleString("en-US", {
+    timeZone: BOOKING_TIMEZONE,
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: start.getFullYear() === now.getFullYear() ? undefined : "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function Video({ b }: { b: Row["b"] }) {
+  if (b.videoJoinUrl) {
+    return (
+      <a href={b.videoJoinUrl} className="text-primary underline underline-offset-4">
+        Join link
+      </a>
+    );
+  }
+  return (
+    <span className="text-muted-foreground">
+      {b.videoProvider === "in_person" ? "In person" : b.videoProvider === "online" ? "Online — send link" : "—"}
+    </span>
+  );
+}
+
+function Paid({ amountCents, currency, refundedAt, inline }: Row & { inline?: boolean }) {
+  if (amountCents == null) return <span className="text-muted-foreground">—</span>;
+  return (
+    <>
+      <span className={refundedAt ? "text-muted-foreground line-through" : undefined}>
+        {formatMoney(amountCents, currency ?? "usd")}
+      </span>
+      {refundedAt && <span className={`text-xs text-muted-foreground ${inline ? "ml-1.5" : "block"}`}>Refunded</span>}
+    </>
+  );
+}
+
+// Past sessions are history: nothing to cancel, though a missed refund can
+// still be issued.
+function Actions({ b, amountCents, currency, refundedAt, now }: Row & { now: Date }) {
+  if (!(b.scheduledEnd > now || b.status === "cancelled")) return null;
+  return (
+    <CancelBookingButton
+      bookingId={b.id}
+      clientName={b.clientName}
+      status={b.status}
+      payment={amountCents != null ? { amountCents, currency: currency ?? "usd", refunded: !!refundedAt } : null}
+    />
+  );
+}
+
 export default async function BookingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; type?: string; when?: string; page?: string }>;
+  searchParams: Promise<{
+    q?: string;
+    status?: string;
+    type?: string;
+    when?: string;
+    page?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const page = parsePage(sp.page);
@@ -81,7 +147,10 @@ export default async function BookingsPage({
               {
                 param: "type",
                 label: "Sessions",
-                options: TYPES.map((t) => ({ value: t, label: sessionTypeLabel(t) })),
+                options: TYPES.map((t) => ({
+                  value: t,
+                  label: sessionTypeLabel(t),
+                })),
               },
               {
                 param: "status",
@@ -97,100 +166,106 @@ export default async function BookingsPage({
           />
         </CardHeader>
         <CardContent className="px-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="pl-6">#</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead>Session</TableHead>
-                <TableHead>When</TableHead>
-                <TableHead>Video</TableHead>
-                <TableHead className="text-right">Paid</TableHead>
-                <TableHead className="text-right">Status</TableHead>
-                <TableHead className="pr-6 text-right">
-                  <span className="sr-only">Actions</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.length === 0 && (
+          {/* Phones: one card per booking, so status and Cancel are on screen
+              without scrolling a wide table sideways. */}
+          <ul className="flex flex-col gap-3 px-4 md:hidden">
+            {rows.length === 0 && (
+              <li className="py-10 text-center text-sm text-muted-foreground">No bookings match.</li>
+            )}
+            {rows.map((r) => (
+              <li key={r.b.id} className="rounded-lg border p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{r.b.clientName}</p>
+                    <p className="truncate text-xs text-muted-foreground">{r.b.clientEmail}</p>
+                  </div>
+                  <BookingStatusBadge status={r.b.status} />
+                </div>
+                <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                  <dt className="text-muted-foreground">When</dt>
+                  <dd>{formatWhen(r.b.scheduledStart, now)}</dd>
+                  <dt className="text-muted-foreground">Session</dt>
+                  <dd>{sessionTypeLabel(r.b.sessionType)}</dd>
+                  <dt className="text-muted-foreground">Video</dt>
+                  <dd>
+                    <Video b={r.b} />
+                  </dd>
+                  <dt className="text-muted-foreground">Paid</dt>
+                  <dd className="tabular-nums">
+                    <Paid {...r} inline />
+                  </dd>
+                </dl>
+                <div className="mt-2 flex items-center justify-between">
+                  <span className="font-mono text-xs text-muted-foreground">#{r.b.id}</span>
+                  <div className="-mr-2">
+                    <Actions {...r} now={now} />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
                 <TableRow>
-                  <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
-                    No bookings match.
-                  </TableCell>
+                  <TableHead className="pl-6">#</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Session</TableHead>
+                  <TableHead>When</TableHead>
+                  <TableHead>Video</TableHead>
+                  <TableHead className="text-right">Paid</TableHead>
+                  <TableHead className="text-right">Status</TableHead>
+                  <TableHead className="pr-6 text-right">
+                    <span className="sr-only">Actions</span>
+                  </TableHead>
                 </TableRow>
-              )}
-              {rows.map(({ b, amountCents, currency, refundedAt }) => (
-                <TableRow key={b.id}>
-                  <TableCell className="pl-6 font-mono text-xs text-muted-foreground">{b.id}</TableCell>
-                  <TableCell>
-                    <p className="font-medium">{b.clientName}</p>
-                    <p className="text-xs text-muted-foreground">{b.clientEmail}</p>
-                  </TableCell>
-                  <TableCell>{sessionTypeLabel(b.sessionType)}</TableCell>
-                  <TableCell className="whitespace-nowrap">
-                    {b.scheduledStart.toLocaleString("en-US", {
-                      timeZone: BOOKING_TIMEZONE,
-                      weekday: "short",
-                      month: "short",
-                      day: "numeric",
-                      year: b.scheduledStart.getFullYear() === now.getFullYear() ? undefined : "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </TableCell>
-                  <TableCell>
-                    {b.videoJoinUrl ? (
-                      <a href={b.videoJoinUrl} className="text-primary underline underline-offset-4">
-                        Join link
-                      </a>
-                    ) : (
-                      <span className="text-muted-foreground">
-                        {b.videoProvider === "in_person"
-                          ? "In person"
-                          : b.videoProvider === "online"
-                            ? "Online — send link"
-                            : "—"}
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {amountCents != null ? (
-                      <>
-                        <span className={refundedAt ? "text-muted-foreground line-through" : undefined}>
-                          {formatMoney(amountCents, currency ?? "usd")}
-                        </span>
-                        {refundedAt && <span className="block text-xs text-muted-foreground">Refunded</span>}
-                      </>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <BookingStatusBadge status={b.status} />
-                  </TableCell>
-                  <TableCell className="pr-6 text-right">
-                    {/* Past sessions are history: nothing to cancel, though a
-                        missed refund can still be issued. */}
-                    {(b.scheduledEnd > now || b.status === "cancelled") && (
-                      <CancelBookingButton
-                        bookingId={b.id}
-                        clientName={b.clientName}
-                        status={b.status}
-                        payment={amountCents != null ? { amountCents, currency: currency ?? "usd", refunded: !!refundedAt } : null}
-                      />
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
+                      No bookings match.
+                    </TableCell>
+                  </TableRow>
+                )}
+                {rows.map((r) => (
+                  <TableRow key={r.b.id}>
+                    <TableCell className="pl-6 font-mono text-xs text-muted-foreground">{r.b.id}</TableCell>
+                    <TableCell>
+                      <p className="font-medium">{r.b.clientName}</p>
+                      <p className="text-xs text-muted-foreground">{r.b.clientEmail}</p>
+                    </TableCell>
+                    <TableCell>{sessionTypeLabel(r.b.sessionType)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{formatWhen(r.b.scheduledStart, now)}</TableCell>
+                    <TableCell>
+                      <Video b={r.b} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      <Paid {...r} />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <BookingStatusBadge status={r.b.status} />
+                    </TableCell>
+                    <TableCell className="pr-6 text-right">
+                      <Actions {...r} now={now} />
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
           <TablePagination
             page={page}
             pageSize={PAGE_SIZE}
             total={total}
             basePath="/admin/bookings"
-            params={{ q: sp.q, status: sp.status, type: sp.type, when: sp.when }}
+            params={{
+              q: sp.q,
+              status: sp.status,
+              type: sp.type,
+              when: sp.when,
+            }}
           />
         </CardContent>
       </Card>
