@@ -278,12 +278,15 @@ function UpcomingRow({ booking: b, prep }: { booking: UpcomingBooking; prep?: Pr
             </a>
           </Button>
         )}
-        <CancelBookingButton
-          bookingId={b.id}
-          clientName={b.clientName}
-          status={b.status}
-          payment={b.amountCents != null ? { amountCents: b.amountCents, currency: b.currency ?? "usd", refunded: !!b.refundedAt } : null}
-        />
+        {/* Right-aligned on phones, so it isn't a stray indented word. */}
+        <div className="-mr-1 ml-auto sm:mr-0 sm:ml-0">
+          <CancelBookingButton
+            bookingId={b.id}
+            clientName={b.clientName}
+            status={b.status}
+            payment={b.amountCents != null ? { amountCents: b.amountCents, currency: b.currency ?? "usd", refunded: !!b.refundedAt } : null}
+          />
+        </div>
       </div>
     </li>
   );
