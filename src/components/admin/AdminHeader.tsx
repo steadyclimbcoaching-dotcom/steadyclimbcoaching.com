@@ -17,6 +17,8 @@ import { CalendarX2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import ThemeCustomizer from "@/components/admin/ThemeCustomizer";
 import CopyBookingLinkButton from "@/components/admin/CopyBookingLinkButton";
+import AdminSearch from "@/components/admin/AdminSearch";
+import type { AdminRole } from "@/lib/adminAuth";
 
 const SEGMENT_LABELS: Record<string, string> = {
   bookings: "Bookings",
@@ -44,7 +46,7 @@ function crumbsFor(pathname: string) {
   return crumbs;
 }
 
-export default function AdminHeader() {
+export default function AdminHeader({ role }: { role: AdminRole | null }) {
   const crumbs = crumbsFor(usePathname());
 
   return (
@@ -79,10 +81,13 @@ export default function AdminHeader() {
       </Breadcrumb>
       {/* Quick actions Richard would otherwise dig for. Icons only on phones. */}
       <div className="ml-auto flex shrink-0 items-center gap-1">
+        <div className="mr-1">
+          <AdminSearch role={role} />
+        </div>
         <Button asChild variant="ghost" size="sm">
           <Link href="/admin/availability#blocked-dates" aria-label="Block a date">
             <CalendarX2 />
-            <span className="hidden sm:inline">Block a date</span>
+            <span className="hidden xl:inline">Block a date</span>
           </Link>
         </Button>
         <CopyBookingLinkButton />

@@ -29,7 +29,7 @@ export default function CopyBookingLinkButton() {
   return (
     <Button type="button" variant="ghost" size="sm" onClick={copy} aria-label={copied ? "Booking link copied" : "Copy booking link"}>
       {copied ? <Check /> : <Link2 />}
-      <span className="hidden sm:inline">{copied ? "Copied" : "Copy booking link"}</span>
+      <span className="hidden xl:inline">{copied ? "Copied" : "Copy booking link"}</span>
     </Button>
   );
 }

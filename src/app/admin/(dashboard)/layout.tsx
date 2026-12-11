@@ -21,7 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         {/* min-w-0: as a flex child the content column would otherwise grow
             to its widest table instead of letting that table scroll. */}
         <SidebarInset className="min-w-0">
-          <AdminHeader />
+          <AdminHeader role={role} />
           <div className="flex-1">{children}</div>
         </SidebarInset>
       </SidebarProvider>
