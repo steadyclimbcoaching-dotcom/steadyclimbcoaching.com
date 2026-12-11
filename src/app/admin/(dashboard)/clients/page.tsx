@@ -1,67 +1,37 @@
 import Link from "next/link";
-import { sql } from "drizzle-orm";
-import { DollarSign, Repeat, UserCheck, Users } from "lucide-react";
+import { ArrowRight, DollarSign, Mail, Moon, Repeat, UserCheck, Users } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import PageHeading from "@/components/admin/PageHeading";
 import TableFilters from "@/components/admin/TableFilters";
 import TablePagination, { parsePage } from "@/components/admin/TablePagination";
 import KpiCard from "@/components/admin/dashboard/KpiCard";
-import { db } from "@/lib/db";
+import SortableHead from "@/components/admin/SortableHead";
+import CopyBookingLinkButton from "@/components/admin/CopyBookingLinkButton";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
 import { formatMoney, rate } from "@/lib/adminMetricsMath";
-import { likePattern } from "@/lib/adminQuery";
+import {
+  COLD_DAYS,
+  LAPSED_DAYS,
+  REACH_OUT,
+  SEGMENTS,
+  SORTS,
+  clientSummary,
+  listClients,
+  type ClientRow,
+  type SortKey,
+} from "@/lib/clientList";
 
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
+const BASE = "/admin/clients";
 
-// A "client" is everyone who has booked anything, keyed by lower-cased
-// email (the only identity this app has — there are no accounts).
-const CLIENTS_CTE = sql`
-  with per_client as (
-    select lower(b.client_email) as email,
-           (array_agg(b.client_name order by b.created_at desc))[1] as name,
-           min(b.created_at) as first_seen,
-           count(*) filter (where b.session_type = 'discovery_call' and b.status = 'confirmed') as calls,
-           count(*) filter (where b.session_type = 'training_session' and b.status = 'confirmed') as sessions,
-           max(b.scheduled_start) filter (where b.status = 'confirmed' and b.scheduled_start < now()) as last_session,
-           min(b.scheduled_start) filter (where b.status = 'confirmed' and b.scheduled_start >= now()) as next_session,
-           max(greatest(b.created_at, b.scheduled_start)) as last_activity
-    from bookings b
-    group by 1
-  ),
-  clients as (
-    select pc.*,
-           coalesce((select sum(cs.amount_cents - coalesce(cs.refunded_cents, 0)) from checkout_sessions cs
-                     where lower(cs.client_email) = pc.email and cs.status = 'completed'), 0) as revenue_cents,
-           exists (select 1 from questionnaire_responses q
-                   where lower(q.client_email) = pc.email and q.waiver_signed_at is not null) as waiver_signed
-    from per_client pc
-  )`;
-
-const SEGMENTS: Record<string, ReturnType<typeof sql>> = {
-  paying: sql`sessions >= 1`,
-  repeat: sql`sessions >= 2`,
-  leads: sql`sessions = 0 and calls >= 1`,
-};
-
-type ClientRow = {
-  email: string;
-  name: string;
-  first_seen: string;
-  calls: string;
-  sessions: string;
-  last_session: string | null;
-  next_session: string | null;
-  revenue_cents: string;
-  waiver_signed: boolean;
-};
-
-function fmtDate(d: string | null) {
+function fmtDate(d: Date | null) {
   if (!d) return "—";
-  return new Date(d).toLocaleDateString("en-US", {
+  return d.toLocaleDateString("en-US", {
     timeZone: BOOKING_TIMEZONE,
     month: "short",
     day: "numeric",
@@ -91,50 +61,67 @@ function plural(n: number, word: string) {
   return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
+/** "Quiet for 5 weeks", from their last session or call. */
+function quietFor(c: ClientRow, now: Date) {
+  const since = c.lastSession ?? c.lastCall;
+  if (!since) return null;
+  const days = Math.floor((now.getTime() - since.getTime()) / 86_400_000);
+  return days < 14 ? `Quiet for ${plural(days, "day")}` : days < 120 ? `Quiet for ${Math.floor(days / 7)} weeks` : `Quiet for ${Math.floor(days / 30)} months`;
+}
+
+function ReachOutActions({ email }: { email: string }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Button asChild variant="outline" size="sm">
+        <a href={`mailto:${email}`}>
+          <Mail />
+          Email
+        </a>
+      </Button>
+      <CopyBookingLinkButton showLabel variant="outline" />
+    </div>
+  );
+}
+
 export default async function ClientsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; segment?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; segment?: string; page?: string; sort?: string; dir?: string }>;
 }) {
   const sp = await searchParams;
   const page = parsePage(sp.page);
-  const filters = [sql`true`];
-  if (sp.q) {
-    const p = likePattern(sp.q);
-    filters.push(sql`(name ilike ${p} or email ilike ${p})`);
-  }
-  if (sp.segment && SEGMENTS[sp.segment]) filters.push(SEGMENTS[sp.segment]);
-  const where = sql.join(filters, sql` and `);
-
-  const [list, totals, summary] = await Promise.all([
-    db.execute(sql`${CLIENTS_CTE}
-      select * from clients where ${where}
-      order by last_activity desc nulls last, email
-      limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`) as unknown as Promise<ClientRow[]>,
-    db.execute(sql`${CLIENTS_CTE} select count(*) as n from clients where ${where}`) as unknown as Promise<
-      { n: string }[]
-    >,
-    db.execute(sql`${CLIENTS_CTE}
-      select count(*) as contacts,
-             count(*) filter (where sessions >= 1) as paying,
-             count(*) filter (where sessions >= 2) as repeaters,
-             coalesce(sum(sessions), 0) as total_sessions,
-             coalesce(sum(revenue_cents), 0) as revenue_cents
-      from clients`) as unknown as Promise<
-      { contacts: string; paying: string; repeaters: string; total_sessions: string; revenue_cents: string }[]
-    >,
+  const [{ rows: list, total, reachOut, params }, s] = await Promise.all([
+    listClients(sp, page, PAGE_SIZE),
+    clientSummary(),
   ]);
-  const s = summary[0];
-  const paying = Number(s.paying);
-  const repeatRate = rate(Number(s.repeaters), paying);
-  const avgSessions = paying ? Number(s.total_sessions) / paying : null;
+  const paying = s.paying;
+  const repeatRate = rate(s.repeaters, paying);
+  const avgSessions = paying ? s.totalSessions / paying : null;
+  const reachingOut = params.segment !== undefined && REACH_OUT.includes(params.segment);
+  const quietTotal = reachOut.lapsed + reachOut.cold;
+  const now = new Date();
+  // Kept on every sort link and page link.
+  const filterParams = { q: params.q, segment: params.segment };
+  const pageParams = { ...filterParams, sort: sp.sort, dir: sp.dir };
+  const head = (label: string, key: SortKey, align: "left" | "right" = "left", className?: string) => (
+    <SortableHead
+      label={label}
+      sortKey={key}
+      firstDir={SORTS[key].firstDir}
+      current={{ sort: params.sort, dir: params.dir }}
+      basePath={BASE}
+      params={filterParams}
+      align={align}
+      className={className}
+    />
+  );
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
       <PageHeading title="Clients" description="Everyone who has booked, grouped by email — all time." />
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard title="Contacts" icon={Users} value={s.contacts} hint="booked a call or session" />
+        <KpiCard title="Contacts" icon={Users} value={String(s.contacts)} hint="booked a call or session" />
         <KpiCard title="Paying clients" icon={UserCheck} value={String(paying)} hint="at least one paid session" />
         <KpiCard
           title="Repeat clients"
@@ -145,24 +132,63 @@ export default async function ClientsPage({
         <KpiCard
           title="Lifetime revenue"
           icon={DollarSign}
-          value={formatMoney(Number(s.revenue_cents))}
-          hint={paying ? `${formatMoney(Math.round(Number(s.revenue_cents) / paying))} per paying client` : undefined}
+          value={formatMoney(s.revenueCents)}
+          hint={paying ? `${formatMoney(Math.round(s.revenueCents / paying))} per paying client` : undefined}
         />
       </div>
 
+      {!reachingOut && quietTotal > 0 && (
+        <div className="flex flex-col gap-3 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 sm:flex-row sm:items-center">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-400">
+            <Moon className="size-4" />
+          </span>
+          <p className="flex-1 text-sm">
+            <span className="font-medium">
+              {[
+                reachOut.lapsed > 0 && `${plural(reachOut.lapsed, "client")} ${reachOut.lapsed === 1 ? "has" : "have"} gone quiet`,
+                reachOut.cold > 0 && `${plural(reachOut.cold, "lead")} ${reachOut.cold === 1 ? "has" : "have"} gone cold`,
+              ]
+                .filter(Boolean)
+                .join(" and ")}
+              .
+            </span>{" "}
+            <span className="text-muted-foreground">A quick message is often all it takes to get them booked again.</span>
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {reachOut.lapsed > 0 && (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`${BASE}?segment=lapsed`}>
+                  Gone quiet <ArrowRight />
+                </Link>
+              </Button>
+            )}
+            {reachOut.cold > 0 && (
+              <Button asChild size="sm" variant="outline">
+                <Link href={`${BASE}?segment=cold`}>
+                  Gone cold <ArrowRight />
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
       <Card className="gap-4">
-        <CardHeader>
+        <CardHeader className="gap-3">
+          {reachingOut && (
+            <p className="text-sm text-muted-foreground">
+              {params.segment === "lapsed"
+                ? `Clients who've trained before but have nothing booked and no session in the last ${LAPSED_DAYS / 7} weeks. Longest quiet first.`
+                : `People who had a strategy call over ${plural(COLD_DAYS, "day")} ago but never booked a session, and have nothing booked. Longest quiet first.`}
+            </p>
+          )}
           <TableFilters
             placeholder="Search name or email"
             filters={[
               {
                 param: "segment",
                 label: "Clients",
-                options: [
-                  { value: "paying", label: "Paying" },
-                  { value: "repeat", label: "Repeat (2+ sessions)" },
-                  { value: "leads", label: "Leads (call only)" },
-                ],
+                options: Object.entries(SEGMENTS).map(([value, seg]) => ({ value, label: seg.label })),
               },
             ]}
           />
@@ -174,31 +200,38 @@ export default async function ClientsPage({
               <li className="py-10 text-center text-sm text-muted-foreground">No clients match.</li>
             )}
             {list.map((c) => (
-              <li key={c.email}>
+              <li key={c.email} className="rounded-lg border">
                 <Link
-                  href={`/admin/clients/${encodeURIComponent(c.email)}`}
-                  className="block rounded-lg border p-4 transition-colors hover:bg-muted/50"
+                  href={`${BASE}/${encodeURIComponent(c.email)}`}
+                  className="block rounded-lg p-4 transition-colors hover:bg-muted/50"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="truncate font-medium">{c.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{c.email}</p>
                     </div>
-                    <Waiver signed={!!c.waiver_signed} sessions={Number(c.sessions)} hideEmpty />
+                    <Waiver signed={c.waiverSigned} sessions={c.sessions} hideEmpty />
                   </div>
                   <p className="mt-3 text-sm">
-                    {plural(Number(c.sessions), "session")} · {plural(Number(c.calls), "call")}
+                    {plural(c.sessions, "session")} · {plural(c.calls, "call")}
                     <span className="text-muted-foreground"> · </span>
-                    <span className="tabular-nums">{formatMoney(Number(c.revenue_cents))}</span>
+                    <span className="tabular-nums">{formatMoney(c.revenueCents)}</span>
                   </p>
                   <p className="mt-1 text-xs text-muted-foreground">
-                    {c.next_session
-                      ? `Next session ${fmtDate(c.next_session)}`
-                      : c.last_session
-                        ? `Last session ${fmtDate(c.last_session)}`
-                        : `First booked ${fmtDate(c.first_seen)}`}
+                    {reachingOut
+                      ? `${quietFor(c, now)} · last ${fmtDate(c.lastSession)}`
+                      : c.nextSession
+                        ? `Next session ${fmtDate(c.nextSession)}`
+                        : c.lastSession
+                          ? `Last session ${fmtDate(c.lastSession)}`
+                          : `First booked ${fmtDate(c.firstSeen)}`}
                   </p>
                 </Link>
+                {reachingOut && (
+                  <div className="border-t px-4 py-3">
+                    <ReachOutActions email={c.email} />
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -207,20 +240,20 @@ export default async function ClientsPage({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-6">Client</TableHead>
-                  <TableHead>First booked</TableHead>
-                  <TableHead className="text-right">Calls</TableHead>
-                  <TableHead className="text-right">Sessions</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
-                  <TableHead>Last session</TableHead>
-                  <TableHead>Next session</TableHead>
-                  <TableHead className="pr-6">Waiver</TableHead>
+                  {head("Client", "name", "left", "pl-6")}
+                  {head("First booked", "first")}
+                  {head("Calls", "calls", "right")}
+                  {head("Sessions", "sessions", "right")}
+                  {head("Revenue", "revenue", "right")}
+                  {head("Last session", "last")}
+                  {reachingOut ? null : head("Next session", "next")}
+                  <TableHead className="pr-6">{reachingOut ? "Get in touch" : "Waiver"}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {list.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
+                    <TableCell colSpan={reachingOut ? 7 : 8} className="py-10 text-center text-muted-foreground">
                       No clients match.
                     </TableCell>
                   </TableRow>
@@ -229,21 +262,28 @@ export default async function ClientsPage({
                   <TableRow key={c.email}>
                     <TableCell className="pl-6">
                       <Link
-                        href={`/admin/clients/${encodeURIComponent(c.email)}`}
+                        href={`${BASE}/${encodeURIComponent(c.email)}`}
                         className="font-medium hover:underline"
                       >
                         {c.name}
                       </Link>
                       <p className="text-xs text-muted-foreground">{c.email}</p>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap">{fmtDate(c.first_seen)}</TableCell>
+                    <TableCell className="whitespace-nowrap">{fmtDate(c.firstSeen)}</TableCell>
                     <TableCell className="text-right tabular-nums">{c.calls}</TableCell>
                     <TableCell className="text-right tabular-nums">{c.sessions}</TableCell>
-                    <TableCell className="text-right tabular-nums">{formatMoney(Number(c.revenue_cents))}</TableCell>
-                    <TableCell className="whitespace-nowrap">{fmtDate(c.last_session)}</TableCell>
-                    <TableCell className="whitespace-nowrap">{fmtDate(c.next_session)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatMoney(c.revenueCents)}</TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      {fmtDate(c.lastSession)}
+                      {reachingOut && <p className="text-xs text-amber-700 dark:text-amber-400">{quietFor(c, now)}</p>}
+                    </TableCell>
+                    {!reachingOut && <TableCell className="whitespace-nowrap">{fmtDate(c.nextSession)}</TableCell>}
                     <TableCell className="pr-6">
-                      <Waiver signed={!!c.waiver_signed} sessions={Number(c.sessions)} />
+                      {reachingOut ? (
+                        <ReachOutActions email={c.email} />
+                      ) : (
+                        <Waiver signed={c.waiverSigned} sessions={c.sessions} />
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}
@@ -253,9 +293,9 @@ export default async function ClientsPage({
           <TablePagination
             page={page}
             pageSize={PAGE_SIZE}
-            total={Number(totals[0]?.n ?? 0)}
-            basePath="/admin/clients"
-            params={{ q: sp.q, segment: sp.segment }}
+            total={total}
+            basePath={BASE}
+            params={pageParams}
           />
         </CardContent>
       </Card>
