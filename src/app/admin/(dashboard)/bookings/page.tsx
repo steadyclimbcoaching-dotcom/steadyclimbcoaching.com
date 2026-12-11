@@ -8,6 +8,9 @@ import BookingStatusBadge, { sessionTypeLabel } from "@/components/admin/Booking
 import CancelBookingButton from "@/components/admin/CancelBookingButton";
 import MarkPaidButton from "@/components/admin/MarkPaidButton";
 import AddBookingButton from "@/components/admin/AddBookingButton";
+import BookingsViewToggle from "@/components/admin/BookingsViewToggle";
+import CalendarView, { parseMonth } from "./CalendarView";
+import { dateStringInTimeZone } from "@/lib/timezone";
 import { getPricingConfig } from "@/lib/pricing";
 import { db } from "@/lib/db";
 import { bookings, checkoutSessions } from "@/lib/db/schema";
@@ -113,9 +116,27 @@ export default async function BookingsPage({
     type?: string;
     when?: string;
     page?: string;
+    view?: string;
+    month?: string;
   }>;
 }) {
   const sp = await searchParams;
+
+  if (sp.view === "calendar") {
+    const month = parseMonth(sp.month, dateStringInTimeZone(new Date(), BOOKING_TIMEZONE));
+    return (
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
+        <PageHeading title="Bookings" description="Your sessions and time off, month by month.">
+          <div className="flex items-center gap-2">
+            <BookingsViewToggle view="calendar" />
+            <AddBookingButton />
+          </div>
+        </PageHeading>
+        <CalendarView month={month} />
+      </div>
+    );
+  }
+
   const page = parsePage(sp.page);
   const when = sp.when === "past" ? "past" : sp.when === "any" ? "any" : "upcoming";
   const now = new Date();
@@ -157,7 +178,10 @@ export default async function BookingsPage({
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
       <PageHeading title="Bookings" description="Every strategy call and training session, with payment status.">
-        <AddBookingButton />
+        <div className="flex items-center gap-2">
+          <BookingsViewToggle view="list" />
+          <AddBookingButton />
+        </div>
       </PageHeading>
 
       <Card className="gap-4">
