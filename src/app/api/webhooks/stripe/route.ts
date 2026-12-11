@@ -186,6 +186,7 @@ async function confirmBookingAndNotify(bookingId: number, clientEmail: string) {
       joinUrl,
       meetingFormat: booking.videoProvider,
       questionnaireUrl: questionnaireUrlFor(clientEmail, bookingId),
+      cancellationPolicy: true,
     }),
   });
   if (!result.success) {

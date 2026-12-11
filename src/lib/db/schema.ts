@@ -169,6 +169,11 @@ export const bookings = pgTable(
     clientName: text("client_name").notNull(),
     clientEmail: text("client_email").notNull(),
     status: text("status").notNull().default("pending_payment"), // 'pending_payment' | 'confirmed' | 'cancelled' | 'expired'
+    // 'site' (booked by the client) | 'admin' (entered by Richard).
+    source: text("source").notNull().default("site"),
+    // Admin-entered bookings only: 'offsite' (paid outside the site — the
+    // amount is a checkout_sessions row of kind 'offsite') | 'unpaid' | 'free'.
+    manualPayment: text("manual_payment"),
     videoProvider: text("video_provider"), // 'zoom' | 'google_meet' | 'in_person' | null
     videoJoinUrl: text("video_join_url"),
     videoMeetingId: text("video_meeting_id"), // external id, needed to cancel/update the meeting later
@@ -204,7 +209,9 @@ export const checkoutSessions = pgTable(
       .notNull()
       .unique(),
     clientEmail: text("client_email").notNull(),
-    kind: text("kind").notNull(), // 'one_time_session' — Monthly Membership removed
+    // 'one_time_session' (Stripe) | 'offsite' (cash, Venmo etc. that Richard
+    // recorded in the admin: never touches Stripe, id is "offsite_<uuid>").
+    kind: text("kind").notNull(),
     status: text("status").notNull().default("pending"), // 'pending' | 'completed' | 'expired'
     stripeCustomerId: text("stripe_customer_id"),
     bookingId: bigint("booking_id", { mode: "number" }), // the slot this checkout is paying for

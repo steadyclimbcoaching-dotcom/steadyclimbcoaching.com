@@ -6,6 +6,9 @@ import TableFilters from "@/components/admin/TableFilters";
 import TablePagination, { parsePage } from "@/components/admin/TablePagination";
 import BookingStatusBadge, { sessionTypeLabel } from "@/components/admin/BookingStatusBadge";
 import CancelBookingButton from "@/components/admin/CancelBookingButton";
+import MarkPaidButton from "@/components/admin/MarkPaidButton";
+import AddBookingButton from "@/components/admin/AddBookingButton";
+import { getPricingConfig } from "@/lib/pricing";
 import { db } from "@/lib/db";
 import { bookings, checkoutSessions } from "@/lib/db/schema";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
@@ -23,6 +26,7 @@ type Row = {
   amountCents: number | null;
   currency: string | null;
   refundedAt: Date | null;
+  paymentKind: string | null;
 };
 
 function formatWhen(start: Date, now: Date) {
@@ -52,29 +56,51 @@ function Video({ b }: { b: Row["b"] }) {
   );
 }
 
-function Paid({ amountCents, currency, refundedAt, inline }: Row & { inline?: boolean }) {
-  if (amountCents == null) return <span className="text-muted-foreground">—</span>;
+function Paid({ b, amountCents, currency, refundedAt, paymentKind, inline }: Row & { inline?: boolean }) {
+  if (amountCents == null) {
+    // Bookings Richard added himself say how they stand.
+    if (b.manualPayment === "unpaid" && b.status !== "cancelled") {
+      return <span className="text-amber-600 dark:text-amber-500">Unpaid</span>;
+    }
+    if (b.manualPayment === "free") return <span className="text-muted-foreground">Free</span>;
+    return <span className="text-muted-foreground">—</span>;
+  }
+  const note = refundedAt ? "Refunded" : paymentKind === "offsite" ? "Off-site" : null;
   return (
     <>
       <span className={refundedAt ? "text-muted-foreground line-through" : undefined}>
         {formatMoney(amountCents, currency ?? "usd")}
       </span>
-      {refundedAt && <span className={`text-xs text-muted-foreground ${inline ? "ml-1.5" : "block"}`}>Refunded</span>}
+      {note && <span className={`text-xs text-muted-foreground ${inline ? "ml-1.5" : "block"}`}>{note}</span>}
     </>
   );
 }
 
 // Past sessions are history: nothing to cancel, though a missed refund can
 // still be issued.
-function Actions({ b, amountCents, currency, refundedAt, now }: Row & { now: Date }) {
-  if (!(b.scheduledEnd > now || b.status === "cancelled")) return null;
+function Actions({ b, amountCents, currency, refundedAt, paymentKind, now, priceCents }: Row & { now: Date; priceCents: number }) {
+  // Money often comes in after the session, so "Mark paid" stays on past
+  // bookings too.
+  const markPaid = b.manualPayment === "unpaid" && b.status === "confirmed" && amountCents == null;
+  const cancel = b.scheduledEnd > now || b.status === "cancelled";
+  if (!markPaid && !cancel) return null;
   return (
-    <CancelBookingButton
-      bookingId={b.id}
-      clientName={b.clientName}
-      status={b.status}
-      payment={amountCents != null ? { amountCents, currency: currency ?? "usd", refunded: !!refundedAt } : null}
-    />
+    <div className="inline-flex items-center gap-1">
+      {markPaid && <MarkPaidButton bookingId={b.id} clientName={b.clientName} defaultAmountCents={priceCents} />}
+      {cancel && (
+        <CancelBookingButton
+          bookingId={b.id}
+          clientName={b.clientName}
+          status={b.status}
+          startsAt={b.scheduledStart.toISOString()}
+          payment={
+            amountCents != null
+              ? { amountCents, currency: currency ?? "usd", refunded: !!refundedAt, offsite: paymentKind === "offsite" }
+              : null
+          }
+        />
+      )}
+    </div>
   );
 }
 
@@ -105,13 +131,14 @@ export default async function BookingsPage({
   if (when === "past") conditions.push(lt(bookings.scheduledStart, now));
   const where = conditions.length ? and(...conditions) : undefined;
 
-  const [rows, [{ total }]] = await Promise.all([
+  const [rows, [{ total }], pricing] = await Promise.all([
     db
       .select({
         b: bookings,
         amountCents: checkoutSessions.amountCents,
         currency: checkoutSessions.currency,
         refundedAt: checkoutSessions.refundedAt,
+        paymentKind: checkoutSessions.kind,
       })
       .from(bookings)
       .leftJoin(
@@ -124,11 +151,14 @@ export default async function BookingsPage({
       .limit(PAGE_SIZE)
       .offset((page - 1) * PAGE_SIZE),
     db.select({ total: count() }).from(bookings).where(where),
+    getPricingConfig(),
   ]);
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
-      <PageHeading title="Bookings" description="Every strategy call and training session, with payment status." />
+      <PageHeading title="Bookings" description="Every strategy call and training session, with payment status.">
+        <AddBookingButton />
+      </PageHeading>
 
       <Card className="gap-4">
         <CardHeader className="gap-3">
@@ -198,7 +228,7 @@ export default async function BookingsPage({
                 <div className="mt-2 flex items-center justify-between">
                   <span className="font-mono text-xs text-muted-foreground">#{r.b.id}</span>
                   <div className="-mr-2">
-                    <Actions {...r} now={now} />
+                    <Actions {...r} now={now} priceCents={pricing.amountCents} />
                   </div>
                 </div>
               </li>
@@ -248,7 +278,7 @@ export default async function BookingsPage({
                       <BookingStatusBadge status={r.b.status} />
                     </TableCell>
                     <TableCell className="pr-6 text-right">
-                      <Actions {...r} now={now} />
+                      <Actions {...r} now={now} priceCents={pricing.amountCents} />
                     </TableCell>
                   </TableRow>
                 ))}

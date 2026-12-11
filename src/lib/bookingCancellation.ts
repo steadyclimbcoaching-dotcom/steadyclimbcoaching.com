@@ -19,7 +19,7 @@ export type CancelResult =
   | {
       ok: true;
       cancelled: boolean; // false when it was already cancelled (refund-only retry)
-      refund: { status: "refunded"; amountCents: number; currency: string } | { status: "not_requested" | "nothing_to_refund" | "already_refunded" } | { status: "failed"; error: string };
+      refund: { status: "refunded"; amountCents: number; currency: string } | { status: "not_requested" | "nothing_to_refund" | "already_refunded" | "offsite" } | { status: "failed"; error: string };
       clientEmailed: boolean;
     }
   | { ok: false; status: number; error: string };
@@ -149,6 +149,9 @@ async function refundBooking(bookingId: number): Promise<RefundOutcome> {
     .where(and(eq(checkoutSessions.bookingId, bookingId), eq(checkoutSessions.status, "completed")));
   if (!paid) return { status: "nothing_to_refund" };
   if (paid.refundedAt) return { status: "already_refunded" };
+  // Cash, Venmo and the like never went through Stripe: Richard pays it back
+  // himself, so there's nothing to call.
+  if (paid.kind === "offsite") return { status: "offsite" };
 
   try {
     const stripe = getStripe();
