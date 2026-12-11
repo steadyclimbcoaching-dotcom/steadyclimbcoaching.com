@@ -20,7 +20,8 @@ export async function truncateTestTables() {
       notification_failures,
       funnel_events,
       questionnaire_responses,
-      client_notes
+      client_notes,
+      client_tags
     RESTART IDENTITY CASCADE
   `);
 }

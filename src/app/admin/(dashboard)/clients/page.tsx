@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, DollarSign, Mail, Moon, Repeat, UserCheck, Users } from "lucide-react";
+import { ArrowRight, DollarSign, Download, Mail, Moon, Repeat, UserCheck, Users } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,8 @@ import TablePagination, { parsePage } from "@/components/admin/TablePagination";
 import KpiCard from "@/components/admin/dashboard/KpiCard";
 import SortableHead from "@/components/admin/SortableHead";
 import CopyBookingLinkButton from "@/components/admin/CopyBookingLinkButton";
+import { TagChip } from "@/components/admin/ClientTagsEditor";
+import { allTags } from "@/lib/clientTags";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
 import { formatMoney, rate } from "@/lib/adminMetricsMath";
 import {
@@ -86,13 +88,14 @@ function ReachOutActions({ email }: { email: string }) {
 export default async function ClientsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; segment?: string; page?: string; sort?: string; dir?: string }>;
+  searchParams: Promise<{ q?: string; segment?: string; tag?: string; page?: string; sort?: string; dir?: string }>;
 }) {
   const sp = await searchParams;
   const page = parsePage(sp.page);
-  const [{ rows: list, total, reachOut, params }, s] = await Promise.all([
+  const [{ rows: list, total, reachOut, params }, s, tagsInUse] = await Promise.all([
     listClients(sp, page, PAGE_SIZE),
     clientSummary(),
+    allTags(),
   ]);
   const paying = s.paying;
   const repeatRate = rate(s.repeaters, paying);
@@ -101,8 +104,11 @@ export default async function ClientsPage({
   const quietTotal = reachOut.lapsed + reachOut.cold;
   const now = new Date();
   // Kept on every sort link and page link.
-  const filterParams = { q: params.q, segment: params.segment };
+  const filterParams = { q: params.q, segment: params.segment, tag: params.tag };
   const pageParams = { ...filterParams, sort: sp.sort, dir: sp.dir };
+  const exportQs = new URLSearchParams(
+    Object.entries(pageParams).filter(([, v]) => v) as [string, string][],
+  );
   const head = (label: string, key: SortKey, align: "left" | "right" = "left", className?: string) => (
     <SortableHead
       label={label}
@@ -118,7 +124,15 @@ export default async function ClientsPage({
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
-      <PageHeading title="Clients" description="Everyone who has booked, grouped by email — all time." />
+      <PageHeading title="Clients" description="Everyone who has booked, grouped by email — all time.">
+        <Button asChild size="sm" variant="outline">
+          {/* A plain link: the browser saves the file the route sends. Same search, filter and sort as the list. */}
+          <a href={`/api/admin/clients/export?${exportQs}`} download aria-label="Export these clients as CSV">
+            <Download />
+            <span className="hidden sm:inline">Export CSV</span>
+          </a>
+        </Button>
+      </PageHeading>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard title="Contacts" icon={Users} value={String(s.contacts)} hint="booked a call or session" />
@@ -190,6 +204,16 @@ export default async function ClientsPage({
                 label: "Clients",
                 options: Object.entries(SEGMENTS).map(([value, seg]) => ({ value, label: seg.label })),
               },
+              ...(tagsInUse.length > 0 || params.tag
+                ? [
+                    {
+                      param: "tag",
+                      label: "Tags",
+                      allLabel: "Any tag",
+                      options: tagsInUse.map((t) => ({ value: t.tag, label: `${t.tag} (${t.clients})` })),
+                    },
+                  ]
+                : []),
             ]}
           />
         </CardHeader>
@@ -209,6 +233,13 @@ export default async function ClientsPage({
                     <div className="min-w-0">
                       <p className="truncate font-medium">{c.name}</p>
                       <p className="truncate text-xs text-muted-foreground">{c.email}</p>
+                      {c.tags.length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {c.tags.map((t) => (
+                            <TagChip key={t} tag={t} />
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <Waiver signed={c.waiverSigned} sessions={c.sessions} hideEmpty />
                   </div>
@@ -268,6 +299,13 @@ export default async function ClientsPage({
                         {c.name}
                       </Link>
                       <p className="text-xs text-muted-foreground">{c.email}</p>
+                      {c.tags.length > 0 && (
+                        <div className="mt-1 flex flex-wrap gap-1">
+                          {c.tags.map((t) => (
+                            <TagChip key={t} tag={t} />
+                          ))}
+                        </div>
+                      )}
                     </TableCell>
                     <TableCell className="whitespace-nowrap">{fmtDate(c.firstSeen)}</TableCell>
                     <TableCell className="text-right tabular-nums">{c.calls}</TableCell>

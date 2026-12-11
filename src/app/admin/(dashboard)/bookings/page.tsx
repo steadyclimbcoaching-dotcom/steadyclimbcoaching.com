@@ -1,4 +1,3 @@
-import { and, asc, count, desc, eq, gte, ilike, lt, or, type SQL } from "drizzle-orm";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import PageHeading from "@/components/admin/PageHeading";
@@ -12,17 +11,16 @@ import BookingsViewToggle from "@/components/admin/BookingsViewToggle";
 import CalendarView, { parseMonth } from "./CalendarView";
 import { dateStringInTimeZone } from "@/lib/timezone";
 import { getPricingConfig } from "@/lib/pricing";
-import { db } from "@/lib/db";
-import { bookings, checkoutSessions } from "@/lib/db/schema";
+import { bookings } from "@/lib/db/schema";
+import { TYPES, listBookings, parseBookingFilters } from "@/lib/bookingList";
+import { Download } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
 import { formatMoney } from "@/lib/adminMetricsMath";
-import { likePattern } from "@/lib/adminQuery";
 
 export const dynamic = "force-dynamic";
 
 const PAGE_SIZE = 20;
-const STATUSES = ["confirmed", "pending_payment", "cancelled", "expired"];
-const TYPES = ["training_session", "discovery_call"];
 
 type Row = {
   b: typeof bookings.$inferSelect;
@@ -138,48 +136,28 @@ export default async function BookingsPage({
   }
 
   const page = parsePage(sp.page);
-  const when = sp.when === "past" ? "past" : sp.when === "any" ? "any" : "upcoming";
+  const filters = parseBookingFilters(sp);
+  const when = filters.when;
   const now = new Date();
-
-  const conditions: SQL[] = [];
-  if (sp.q) {
-    const p = likePattern(sp.q);
-    conditions.push(or(ilike(bookings.clientName, p), ilike(bookings.clientEmail, p))!);
-  }
-  if (sp.status && STATUSES.includes(sp.status)) conditions.push(eq(bookings.status, sp.status));
-  if (sp.type && TYPES.includes(sp.type)) conditions.push(eq(bookings.sessionType, sp.type));
-  if (when === "upcoming") conditions.push(gte(bookings.scheduledStart, now));
-  if (when === "past") conditions.push(lt(bookings.scheduledStart, now));
-  const where = conditions.length ? and(...conditions) : undefined;
-
-  const [rows, [{ total }], pricing] = await Promise.all([
-    db
-      .select({
-        b: bookings,
-        amountCents: checkoutSessions.amountCents,
-        currency: checkoutSessions.currency,
-        refundedAt: checkoutSessions.refundedAt,
-        paymentKind: checkoutSessions.kind,
-      })
-      .from(bookings)
-      .leftJoin(
-        checkoutSessions,
-        and(eq(checkoutSessions.bookingId, bookings.id), eq(checkoutSessions.status, "completed")),
-      )
-      .where(where)
-      // Upcoming reads soonest-first; history reads most-recent-first.
-      .orderBy(when === "upcoming" ? asc(bookings.scheduledStart) : desc(bookings.scheduledStart), desc(bookings.id))
-      .limit(PAGE_SIZE)
-      .offset((page - 1) * PAGE_SIZE),
-    db.select({ total: count() }).from(bookings).where(where),
-    getPricingConfig(),
-  ]);
+  const [{ rows, total }, pricing] = await Promise.all([listBookings(filters, now, page, PAGE_SIZE), getPricingConfig()]);
+  const exportQs = new URLSearchParams(
+    Object.entries({ q: filters.q, status: filters.status, type: filters.type, when: filters.when }).filter(
+      ([, v]) => v,
+    ) as [string, string][],
+  );
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
       <PageHeading title="Bookings" description="Every strategy call and training session, with payment status.">
         <div className="flex items-center gap-2">
           <BookingsViewToggle view="list" />
+          <Button asChild size="sm" variant="outline">
+            {/* A plain link: the browser saves the file the route sends. */}
+            <a href={`/api/admin/bookings/export?${exportQs}`} download aria-label="Export these bookings as CSV">
+              <Download />
+              <span className="hidden sm:inline">Export CSV</span>
+            </a>
+          </Button>
           <AddBookingButton />
         </div>
       </PageHeading>
