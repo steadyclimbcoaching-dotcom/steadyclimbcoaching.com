@@ -1,4 +1,5 @@
 import { BOOKING_TIMEZONE } from "@/lib/bookingConfig";
+import { LEGAL } from "@/lib/legal";
 import { BRAND } from "@/lib/brand";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
@@ -44,6 +45,8 @@ export function bookingConfirmationEmailHtml(opts: {
   joinUrl: string | null;
   meetingFormat?: string | null;
   questionnaireUrl?: string;
+  /** Paid sessions: the cancellation policy from the Terms. */
+  cancellationPolicy?: boolean;
 }): string {
   const firstName = firstNameOf(opts.clientName);
   const label = escapeHtml(opts.label);
@@ -57,6 +60,11 @@ export function bookingConfirmationEmailHtml(opts: {
       opts.questionnaireUrl
         ? `<p>Before we meet, I&rsquo;d love to know a bit more about you and your goals — it only takes a couple minutes, and it means our time together is built around you from the start.</p>
            <p><a href="${opts.questionnaireUrl}">Fill out your pre-session questionnaire</a></p>`
+        : ""
+    }
+    ${
+      opts.cancellationPolicy
+        ? `<p>Need to cancel or reschedule? Just reply to this email at least ${LEGAL.cancellationNotice} before we meet and it&rsquo;s free. With less notice, or if the session is missed, it&rsquo;s charged in full.</p>`
         : ""
     }
     <p>Talk soon,<br />${BRAND.founder}<br />${BRAND.name}</p>
@@ -102,6 +110,8 @@ export function callFollowUpEmailHtml(opts: {
   clientName: string;
   bookUrl: string;
   questionnaireUrl?: string;
+  /** Paid sessions: the cancellation policy from the Terms. */
+  cancellationPolicy?: boolean;
 }): string {
   const firstName = firstNameOf(opts.clientName);
   return `

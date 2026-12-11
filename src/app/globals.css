@@ -66,7 +66,12 @@
   }
 }
 
-:root {
+/* Not on admin pages: there AdminThemeProvider puts data-admin-theme on
+   <html> and admin-theme.css defines every one of these tokens. Without the
+   :not(), these near-black site values beat the admin ones on <html> (same
+   specificity, later in the cascade), so anything portaled into <body> — a
+   Sheet, for one — rendered in the site's dark colours. */
+:root:not([data-admin-theme]) {
   /* Base — near-black, premium high-contrast backdrop (Brand Identity, prompt.md) */
   --color-base: #0a0a0a;
 

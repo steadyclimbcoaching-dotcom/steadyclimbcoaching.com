@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AddBookingButton from "@/components/admin/AddBookingButton";
 import { notFound } from "next/navigation";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { ArrowLeft, CalendarCheck, DollarSign, PhoneCall, ShieldCheck } from "lucide-react";
@@ -47,7 +48,12 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ e
 
   const [history, notes, submissions, config] = await Promise.all([
     db
-      .select({ b: bookings, amountCents: checkoutSessions.amountCents, currency: checkoutSessions.currency })
+      .select({
+        b: bookings,
+        amountCents: checkoutSessions.amountCents,
+        currency: checkoutSessions.currency,
+        refundedCents: checkoutSessions.refundedCents,
+      })
       .from(bookings)
       .leftJoin(
         checkoutSessions,
@@ -87,7 +93,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ e
   const name = current?.clientName ?? history[0]?.b.clientName ?? email;
   const paid = history.filter((h) => h.b.sessionType === "training_session" && h.b.status === "confirmed");
   const calls = history.filter((h) => h.b.sessionType === "discovery_call" && h.b.status === "confirmed");
-  const revenue = history.reduce((s, h) => s + (h.amountCents ?? 0), 0);
+  const revenue = history.reduce((s, h) => s + (h.amountCents ?? 0) - (h.refundedCents ?? 0), 0);
   const latestBookingId = history[0]?.b.id;
 
   return (
@@ -99,8 +105,13 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ e
         >
           <ArrowLeft className="size-4" /> Clients
         </Link>
-        <h1 className="mt-2 text-2xl font-semibold tracking-tight">{name}</h1>
-        <p className="text-sm text-muted-foreground">{email}</p>
+        <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight">{name}</h1>
+            <p className="truncate text-sm text-muted-foreground">{email}</p>
+          </div>
+          <AddBookingButton defaultClient={{ name, email }} />
+        </div>
       </div>
 
       {/* Two across even on phones: these four are short. */}

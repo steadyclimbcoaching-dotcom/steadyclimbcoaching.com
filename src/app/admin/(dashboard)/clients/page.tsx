@@ -34,7 +34,7 @@ const CLIENTS_CTE = sql`
   ),
   clients as (
     select pc.*,
-           coalesce((select sum(cs.amount_cents) from checkout_sessions cs
+           coalesce((select sum(cs.amount_cents - coalesce(cs.refunded_cents, 0)) from checkout_sessions cs
                      where lower(cs.client_email) = pc.email and cs.status = 'completed'), 0) as revenue_cents,
            exists (select 1 from questionnaire_responses q
                    where lower(q.client_email) = pc.email and q.waiver_signed_at is not null) as waiver_signed

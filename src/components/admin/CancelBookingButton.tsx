@@ -10,20 +10,29 @@ interface Props {
   bookingId: number;
   clientName: string;
   status: string;
+  /** ISO start time: inside the cancellation window, no refund is due. */
+  startsAt: string;
   /** The completed payment for this booking, if there was one. */
-  payment?: { amountCents: number; currency: string; refunded: boolean } | null;
+  payment?: { amountCents: number; currency: string; refunded: boolean; offsite?: boolean } | null;
 }
 
 // "Cancel" for an active booking; "Refund" for a cancelled one whose payment
 // was never refunded (e.g. a refund that failed, or a payment that came in
 // after the cancellation). Both go through the same endpoint.
-export default function CancelBookingButton({ bookingId, clientName, status, payment }: Props) {
+// From the Terms: free to cancel with at least this much notice.
+const POLICY_HOURS = 24;
+
+export default function CancelBookingButton({ bookingId, clientName, status, startsAt, payment }: Props) {
   const router = useRouter();
   const active = status === "confirmed" || status === "pending_payment";
-  const refundable = !!payment && !payment.refunded;
+  // Off-site payments (cash, Venmo…) can't be refunded through Stripe.
+  const refundable = !!payment && !payment.refunded && !payment.offsite;
   const [open, setOpen] = useState(false);
   const [notifyClient, setNotifyClient] = useState(true);
   const [refund, setRefund] = useState(true);
+  // Worked out when the popover opens, so it's right even if the page has
+  // been open a while.
+  const [lateNotice, setLateNotice] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null);
 
@@ -61,7 +70,19 @@ export default function CancelBookingButton({ bookingId, clientName, status, pay
   }
 
   return (
-    <Popover open={open} onOpenChange={(o) => { setOpen(o); if (o) setMessage(null); }}>
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (!o) return;
+        setMessage(null);
+        const late = new Date(startsAt).getTime() - Date.now() < POLICY_HOURS * 3_600_000;
+        setLateNotice(late);
+        // Inside the window the client isn't owed a refund: start unticked,
+        // but leave it one click away for emergencies.
+        setRefund(!late);
+      }}
+    >
       <PopoverTrigger asChild>
         {/* Quiet in the row; the red is saved for the confirm button. */}
         <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-foreground">
@@ -79,6 +100,12 @@ export default function CancelBookingButton({ bookingId, clientName, status, pay
         </PopoverHeader>
 
         <div className="mt-3 flex flex-col gap-2 text-sm">
+          {refundable && active && lateNotice && (
+            <p className="rounded-md bg-amber-500/10 px-2.5 py-2 text-xs text-amber-700 dark:text-amber-400">
+              It&apos;s less than {POLICY_HOURS} hours before the session, so under your cancellation policy no refund
+              is due. Tick the box to refund anyway, for an emergency say.
+            </p>
+          )}
           {refundable && active && (
             <label className="flex items-start gap-2">
               <input type="checkbox" className="mt-0.5" checked={refund} onChange={(e) => setRefund(e.target.checked)} />
@@ -86,6 +113,11 @@ export default function CancelBookingButton({ bookingId, clientName, status, pay
                 Refund {amount} to {firstName}&apos;s card
               </span>
             </label>
+          )}
+          {payment?.offsite && !payment.refunded && active && (
+            <p className="text-xs text-muted-foreground">
+              {firstName} paid {amount} outside the site, so any refund is up to you.
+            </p>
           )}
           <label className="flex items-start gap-2">
             <input type="checkbox" className="mt-0.5" checked={notifyClient} onChange={(e) => setNotifyClient(e.target.checked)} />

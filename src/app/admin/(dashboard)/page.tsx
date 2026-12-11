@@ -26,6 +26,8 @@ import {
   getUpcomingBookings,
   type PrepItem,
 } from "@/lib/adminMetrics";
+import AddBookingButton from "@/components/admin/AddBookingButton";
+import { Badge } from "@/components/ui/badge";
 import { formatMoney, parseRange, pctChange, rangeBounds, rate, RANGE_OPTIONS } from "@/lib/adminMetricsMath";
 import { dayKey, dayLabel, fmtPct, fmtTime } from "@/lib/adminFormat";
 
@@ -75,15 +77,18 @@ export default async function AdminDashboardPage({
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 p-4 md:p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          {todayCount === 0
-            ? "Nothing booked for today."
-            : `${todayCount} booking${todayCount === 1 ? "" : "s"} today.`}
-          {needPrep.length > 0 &&
-            ` ${needPrep.length} upcoming client${needPrep.length === 1 ? " hasn't" : "s haven't"} finished their questionnaire.`}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+          <p className="text-sm text-muted-foreground">
+            {todayCount === 0
+              ? "Nothing booked for today."
+              : `${todayCount} booking${todayCount === 1 ? "" : "s"} today.`}
+            {needPrep.length > 0 &&
+              ` ${needPrep.length} upcoming client${needPrep.length === 1 ? " hasn't" : "s haven't"} finished their questionnaire.`}
+          </p>
+        </div>
+        <AddBookingButton />
       </div>
 
       {googleParam === "connected" && (
@@ -269,6 +274,12 @@ function UpcomingRow({ booking: b, prep }: { booking: UpcomingBooking; prep?: Pr
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-2 pl-21 sm:pl-0">
         {b.status !== "confirmed" && <BookingStatusBadge status={b.status} />}
+        {/* A booking Richard added as "not paid yet": a nudge to collect. */}
+        {b.manualPayment === "unpaid" && b.amountCents == null && (
+          <Badge variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-500">
+            Unpaid
+          </Badge>
+        )}
         {/* The questionnaire form also signs the waiver, so one link covers both. */}
         {notReady && <CopyLinkButton url={prep.questionnaireUrl} label="Copy questionnaire link" />}
         {b.videoJoinUrl && (
@@ -284,7 +295,8 @@ function UpcomingRow({ booking: b, prep }: { booking: UpcomingBooking; prep?: Pr
             bookingId={b.id}
             clientName={b.clientName}
             status={b.status}
-            payment={b.amountCents != null ? { amountCents: b.amountCents, currency: b.currency ?? "usd", refunded: !!b.refundedAt } : null}
+            startsAt={b.scheduledStart.toISOString()}
+            payment={b.amountCents != null ? { amountCents: b.amountCents, currency: b.currency ?? "usd", refunded: !!b.refundedAt, offsite: b.paymentKind === "offsite" } : null}
           />
         </div>
       </div>

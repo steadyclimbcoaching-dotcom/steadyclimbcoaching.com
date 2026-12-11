@@ -87,7 +87,9 @@ async function periodTotals(start: Date, end: Date): Promise<PeriodTotals> {
     rows<{ completed: string; expired: string }>(sql`
       select count(*) filter (where status = 'completed') as completed,
              count(*) filter (where status = 'expired') as expired
-      from checkout_sessions where created_at >= ${ts(start)} and created_at < ${ts(end)}`),
+      from checkout_sessions
+      -- Off-site payments Richard recorded never had a checkout page to abandon.
+      where kind <> 'offsite' and created_at >= ${ts(start)} and created_at < ${ts(end)}`),
     rows<{ total: string; lost: string }>(sql`
       select count(*) as total,
              count(*) filter (where status in ('cancelled', 'expired')) as lost
@@ -304,6 +306,7 @@ export async function getUpcomingBookings(limit: number) {
       amountCents: checkoutSessions.amountCents,
       currency: checkoutSessions.currency,
       refundedAt: checkoutSessions.refundedAt,
+      paymentKind: checkoutSessions.kind,
     })
     .from(bookings)
     .leftJoin(

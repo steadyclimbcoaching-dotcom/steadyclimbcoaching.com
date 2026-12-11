@@ -1,5 +1,6 @@
 "use client";
 
+import { LEGAL } from "@/lib/legal";
 import { useEffect, useMemo, useState } from "react";
 import { track } from "@/lib/track";
 import MonthCalendar from "@/components/booking/MonthCalendar";
@@ -359,6 +360,13 @@ function TrainingSessionBooking({
           >
             {submitting ? "Booking…" : "Continue to payment"}
           </button>
+          <p className="font-body text-xs text-text-muted">
+            Free to cancel or reschedule up to {LEGAL.cancellationNotice} before your session. After that, or if you miss
+            it, the session is charged in full.{" "}
+            <a href="/terms-of-service" className="underline underline-offset-2 hover:text-text-secondary">
+              Terms
+            </a>
+          </p>
         </form>
       )}
     </div>

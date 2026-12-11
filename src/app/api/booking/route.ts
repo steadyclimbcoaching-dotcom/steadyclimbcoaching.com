@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { after } from "next/server";
 import { z } from "zod";
-import { MEETING_FORMATS, createsMeetingLink, type MeetingFormat } from "@/lib/meetingFormat";
+import { MEETING_FORMATS, type MeetingFormat } from "@/lib/meetingFormat";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { bookings, checkoutSessions } from "@/lib/db/schema";
@@ -13,8 +13,9 @@ import { sendEmail } from "@/lib/email";
 import { notifyOwnerOfBooking } from "@/lib/ownerNotifications";
 import { recordNotificationFailure } from "@/lib/notificationFailures";
 import { bookingConfirmationEmailHtml } from "@/lib/bookingEmails";
-import { createZoomMeeting, isZoomConfigured } from "@/lib/video/zoom";
-import { createGoogleMeetMeeting, isGoogleMeetConfigured } from "@/lib/video/googleMeet";
+import { isZoomConfigured } from "@/lib/video/zoom";
+import { isGoogleMeetConfigured } from "@/lib/video/googleMeet";
+import { createVideoMeetingIfNeeded } from "@/lib/video/createMeeting";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
@@ -184,49 +185,4 @@ export async function POST(req: NextRequest) {
   });
 
   return NextResponse.json({ status: "pending_payment", checkoutUrl: session.url });
-}
-
-async function createVideoMeetingIfNeeded(opts: {
-  bookingId: number;
-  provider: MeetingFormat | null;
-  topic: string;
-  start: Date;
-  end: Date;
-  durationMinutes: number;
-  attendeeEmail: string;
-}): Promise<string | null> {
-  if (!createsMeetingLink(opts.provider)) return null;
-
-  try {
-    if (opts.provider === "zoom") {
-      const m = await createZoomMeeting({
-        topic: opts.topic,
-        startTime: opts.start,
-        durationMinutes: opts.durationMinutes,
-      });
-      await db
-        .update(bookings)
-        .set({ videoJoinUrl: m.joinUrl, videoMeetingId: m.meetingId })
-        .where(eq(bookings.id, opts.bookingId));
-      return m.joinUrl;
-    }
-
-    const m = await createGoogleMeetMeeting({
-      summary: opts.topic,
-      startTime: opts.start,
-      endTime: opts.end,
-      attendeeEmail: opts.attendeeEmail,
-    });
-    await db
-      .update(bookings)
-      .set({ videoJoinUrl: m.joinUrl, videoMeetingId: m.meetingId })
-      .where(eq(bookings.id, opts.bookingId));
-    return m.joinUrl;
-  } catch (err) {
-    // Never fail the booking itself over a video-link failure — the client
-    // is still genuinely booked. Logged so the trainer can send a manual
-    // link (Reliability Patterns: honest degradation, not silent failure).
-    console.error(`[booking] video meeting creation failed for booking ${opts.bookingId}:`, err);
-    return null;
-  }
 }
