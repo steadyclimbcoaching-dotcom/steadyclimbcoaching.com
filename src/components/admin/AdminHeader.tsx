@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import ThemeCustomizer from "@/components/admin/ThemeCustomizer";
 import CopyBookingLinkButton from "@/components/admin/CopyBookingLinkButton";
 import AdminSearch from "@/components/admin/AdminSearch";
+import NotificationBell from "@/components/admin/NotificationBell";
 import type { AdminRole } from "@/lib/adminAuth";
 
 const SEGMENT_LABELS: Record<string, string> = {
@@ -91,6 +92,7 @@ export default function AdminHeader({ role }: { role: AdminRole | null }) {
           </Link>
         </Button>
         <CopyBookingLinkButton />
+        <NotificationBell />
         <ThemeCustomizer />
       </div>
     </header>

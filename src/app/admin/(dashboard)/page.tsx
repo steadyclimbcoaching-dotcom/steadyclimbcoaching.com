@@ -113,7 +113,7 @@ export default async function AdminDashboardPage({
           fallback — the only place a client who thinks they're booked but
           never got the email would surface, so it goes first. */}
       {failedNotifications.length > 0 && (
-        <Card className="border-destructive/40 bg-destructive/5">
+        <Card id="failed-notifications" className="scroll-mt-20 border-destructive/40 bg-destructive/5">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-destructive">
               <AlertTriangle className="size-4" />
