@@ -19,8 +19,8 @@ import { timeInputToMinutes } from "@/lib/timeInput";
 type SessionType = "training_session" | "discovery_call";
 type PaymentKind = "offsite" | "unpaid" | "free";
 
-interface Props {
-  size: "sm" | "default";
+export interface AddBookingSheetProps {
+  size?: "sm" | "default";
   today: string;
   timeZoneLabel: string;
   sessionTypes: Record<SessionType, { label: string; durationMinutes: number }>;
@@ -28,6 +28,11 @@ interface Props {
   videoOptions: { zoom: boolean; google_meet: boolean };
   clients: { name: string; email: string }[];
   defaultClient?: { name: string; email: string };
+  /** Pre-fills the date, e.g. the day clicked on the calendar. */
+  defaultDate?: string;
+  /** Controlled from outside (the calendar) instead of by its own button. */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 // Native <select>, styled to match the shadcn <Input>.
@@ -46,18 +51,22 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 const clientOption = (c: { name: string; email: string }) => `${c.name} — ${c.email}`;
 
-export default function AddBookingSheet(props: Props) {
+export default function AddBookingSheet(props: AddBookingSheetProps) {
   const { sessionTypes, videoOptions } = props;
   const router = useRouter();
   const listId = useId();
   const defaultFormat = videoOptions.zoom ? "zoom" : videoOptions.google_meet ? "google_meet" : "online";
 
-  const [open, setOpen] = useState(false);
+  const [ownOpen, setOwnOpen] = useState(false);
+  const controlled = props.open !== undefined;
+  const open = controlled ? props.open! : ownOpen;
+  const setOpen = (o: boolean) => (controlled ? props.onOpenChange?.(o) : setOwnOpen(o));
+  const initialDate = props.defaultDate ?? props.today;
   const [search, setSearch] = useState("");
   const [name, setName] = useState(props.defaultClient?.name ?? "");
   const [email, setEmail] = useState(props.defaultClient?.email ?? "");
   const [sessionType, setSessionType] = useState<SessionType>("training_session");
-  const [date, setDate] = useState(props.today);
+  const [date, setDate] = useState(initialDate);
   const [time, setTime] = useState("09:00");
   const [duration, setDuration] = useState(sessionTypes.training_session.durationMinutes);
   const [format, setFormat] = useState<string>(defaultFormat);
@@ -73,7 +82,7 @@ export default function AddBookingSheet(props: Props) {
     setName(props.defaultClient?.name ?? "");
     setEmail(props.defaultClient?.email ?? "");
     setSessionType("training_session");
-    setDate(props.today);
+    setDate(initialDate);
     setTime("09:00");
     setDuration(sessionTypes.training_session.durationMinutes);
     setFormat(defaultFormat);
@@ -159,11 +168,13 @@ export default function AddBookingSheet(props: Props) {
         if (!o) reset();
       }}
     >
-      <SheetTrigger asChild>
-        <Button size={props.size}>
-          <CalendarPlus /> Add booking
-        </Button>
-      </SheetTrigger>
+      {!controlled && (
+        <SheetTrigger asChild>
+          <Button size={props.size}>
+            <CalendarPlus /> Add booking
+          </Button>
+        </SheetTrigger>
+      )}
       <SheetContent className="w-full gap-0 overflow-y-auto sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Add a booking</SheetTitle>
