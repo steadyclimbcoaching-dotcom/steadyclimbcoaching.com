@@ -182,6 +182,9 @@ export const bookings = pgTable(
     // email went out (api/cron/call-follow-ups). Set BEFORE sending, so
     // overlapping cron runs can never email the same person twice.
     followUpSentAt: timestamp("follow_up_sent_at", { withTimezone: true }),
+    // When it was cancelled (admin Cancel). Null for bookings cancelled
+    // before this column existed.
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
