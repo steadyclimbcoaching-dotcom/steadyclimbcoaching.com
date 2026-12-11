@@ -35,6 +35,7 @@ const ts = (d: Date) => sql`${d.toISOString()}::timestamptz`;
 
 export interface PeriodTotals {
   revenueCents: number;
+  offsiteRevenueCents: number; // the part Richard recorded as paid off-site
   paidCheckouts: number;
   paidWithoutAmount: number; // completed before amounts were recorded
   paidSessions: number;
@@ -51,8 +52,10 @@ export interface PeriodTotals {
 
 async function periodTotals(start: Date, end: Date): Promise<PeriodTotals> {
   const [revenue, booked, conversion, visitors, checkouts, lost] = await Promise.all([
-    rows<{ cents: string; n: string; missing: string }>(sql`
-      select coalesce(sum(amount_cents - coalesce(refunded_cents, 0)), 0) as cents, count(*) as n,
+    rows<{ cents: string; offsite: string; n: string; missing: string }>(sql`
+      select coalesce(sum(amount_cents - coalesce(refunded_cents, 0)), 0) as cents,
+             coalesce(sum(amount_cents - coalesce(refunded_cents, 0)) filter (where kind = 'offsite'), 0) as offsite,
+             count(*) as n,
              count(*) filter (where amount_cents is null) as missing
       from checkout_sessions
       where status = 'completed' and completed_at >= ${ts(start)} and completed_at < ${ts(end)}`),
@@ -102,6 +105,7 @@ async function periodTotals(start: Date, end: Date): Promise<PeriodTotals> {
 
   return {
     revenueCents: num(revenue[0]?.cents),
+    offsiteRevenueCents: num(revenue[0]?.offsite),
     paidCheckouts: num(revenue[0]?.n),
     paidWithoutAmount: num(revenue[0]?.missing),
     paidSessions: num(byType.training_session?.n),
