@@ -149,5 +149,7 @@ describe("cancelling a booking paid off-site", () => {
     const c = await cancelBooking(r.bookingId, { notifyClient: false, refund: true });
     expect(c).toMatchObject({ ok: true, cancelled: true, refund: { status: "offsite" } });
     expect(stripeMock.refunds.create).not.toHaveBeenCalled();
+    const [b] = await db.select().from(bookings).where(eq(bookings.id, r.bookingId));
+    expect(b.cancelledAt).toBeInstanceOf(Date);
   });
 });

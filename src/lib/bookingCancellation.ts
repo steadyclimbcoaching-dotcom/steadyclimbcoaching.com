@@ -43,7 +43,7 @@ export async function cancelBooking(bookingId: number, opts: CancelOptions): Pro
   if (booking.status === "pending_payment" || booking.status === "confirmed") {
     const updated = await db
       .update(bookings)
-      .set({ status: "cancelled" })
+      .set({ status: "cancelled", cancelledAt: new Date() })
       .where(and(eq(bookings.id, bookingId), inArray(bookings.status, ["pending_payment", "confirmed"])))
       .returning({ id: bookings.id });
     cancelled = updated.length > 0;
