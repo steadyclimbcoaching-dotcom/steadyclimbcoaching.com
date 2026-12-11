@@ -20,6 +20,7 @@ import CopyBookingLinkButton from "@/components/admin/CopyBookingLinkButton";
 
 const SEGMENT_LABELS: Record<string, string> = {
   bookings: "Bookings",
+  payments: "Payments",
   clients: "Clients",
   questionnaires: "Questionnaires",
   insights: "Insights",

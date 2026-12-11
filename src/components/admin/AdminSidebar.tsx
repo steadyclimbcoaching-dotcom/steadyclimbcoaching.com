@@ -14,6 +14,7 @@ import {
   PanelsTopLeft,
   Settings,
   Users,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -60,6 +61,7 @@ export const ADMIN_NAV: { label: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/bookings", label: "Bookings", icon: CalendarCheck },
       { href: "/admin/availability", label: "Availability", icon: CalendarClock },
+      { href: "/admin/payments", label: "Payments", icon: Wallet },
       { href: "/admin/clients", label: "Clients", icon: Users },
       { href: "/admin/questionnaires", label: "Questionnaires", icon: ClipboardList },
     ],
