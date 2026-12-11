@@ -19,6 +19,8 @@ import BookingStatusBadge, { sessionTypeLabel } from "@/components/admin/Booking
 import KpiCard from "@/components/admin/dashboard/KpiCard";
 import RangeSelect from "@/components/admin/dashboard/RangeSelect";
 import ThisWeekCard from "@/components/admin/dashboard/ThisWeekCard";
+import IncomeGoalCard from "@/components/admin/dashboard/IncomeGoalCard";
+import { getGoalProgress } from "@/lib/incomeGoal";
 import { getWeekSchedule } from "@/lib/weekSchedule";
 import { isGoogleMeetConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
@@ -48,12 +50,13 @@ export default async function AdminDashboardPage({
   const range = rangeBounds(rangeKey, now);
   const rangeLabel = RANGE_OPTIONS.find((r) => r.key === rangeKey)!.label.toLowerCase();
 
-  const [overview, upcoming, failedNotifications, googleConnected, week] = await Promise.all([
+  const [overview, upcoming, failedNotifications, googleConnected, week, goal] = await Promise.all([
     getOverview(range, now),
     getUpcomingBookings(10),
     getUnacknowledgedNotificationFailures(),
     isGoogleMeetConfigured(),
     getWeekSchedule(now),
+    getGoalProgress(now),
   ]);
   // Full connection status lives on the Availability page; the dashboard
   // only speaks up when bookings would go out without a video link.
@@ -198,7 +201,10 @@ export default async function AdminDashboardPage({
             )}
           </CardContent>
         </Card>
-        <ThisWeekCard week={week} />
+        <div className="flex flex-col gap-6">
+          <IncomeGoalCard progress={goal} />
+          <ThisWeekCard week={week} />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-end justify-between gap-4">
