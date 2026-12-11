@@ -212,14 +212,8 @@ export async function monthlyIncome(now: Date, count = 12): Promise<MonthIncome[
 
 // ---- CSV ----------------------------------------------------------------
 
-/** One CSV cell. Text that a spreadsheet would run as a formula is
- * prefixed with an apostrophe (CSV injection). */
-export function csvCell(value: string | number | null | undefined): string {
-  if (value == null) return "";
-  let s = String(value);
-  if (typeof value === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-}
+import { csvCell } from "@/lib/csv";
+export { csvCell };
 
 const dollars = (cents: number | null) => (cents == null ? "" : (cents / 100).toFixed(2));
 const localDate = (d: Date | null) => (d ? dateStringInTimeZone(d, BOOKING_TIMEZONE) : "");

@@ -9,6 +9,7 @@ import {
   jsonb,
   index,
   uniqueIndex,
+  primaryKey,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
@@ -68,6 +69,25 @@ export const clientNotes = pgTable(
       .defaultNow(),
   },
   (table) => [index("idx_client_notes_email_created").on(table.clientEmail, table.createdAt)],
+);
+
+// Richard's own labels for clients ("VIP", "Mornings", "Online"), to
+// filter the Clients list by. Keyed by lower-cased email like client_notes.
+// One row per client per tag; the tag is stored as first typed, and the
+// app keeps each tag's spelling consistent across clients.
+export const clientTags = pgTable(
+  "client_tags",
+  {
+    clientEmail: text("client_email").notNull(), // stored lower-cased
+    tag: text("tag").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.clientEmail, table.tag] }),
+    index("idx_client_tags_tag").on(table.tag),
+  ],
 );
 
 // Website-only funnel analytics (Admin Dashboard, prompt.md) — visitor →

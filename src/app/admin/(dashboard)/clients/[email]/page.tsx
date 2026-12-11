@@ -1,3 +1,5 @@
+import ClientTagsEditor from "@/components/admin/ClientTagsEditor";
+import { allTags, tagsFor } from "@/lib/clientTags";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -186,7 +188,7 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ e
     sql`lower(${col}) = ${email}`;
   const now = new Date();
 
-  const [history, notes, submissions, config, pricing] = await Promise.all([
+  const [history, notes, submissions, config, pricing, tags, tagsInUse] = await Promise.all([
     db
       .select({
         b: bookings,
@@ -223,6 +225,8 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ e
       .limit(200),
     getQuestionnaireConfig(),
     getPricingConfig(),
+    tagsFor(email),
+    allTags(),
   ]);
 
   if (history.length === 0 && submissions.length === 0 && notes.length === 0) notFound();
@@ -326,6 +330,9 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ e
             <Badge variant="secondary" className="mt-2">
               {stage}
             </Badge>
+            <div className="mt-4 w-full">
+              <ClientTagsEditor email={email} initialTags={tags} suggestions={tagsInUse.map((t) => t.tag)} />
+            </div>
 
             <div className="mt-5 grid w-full grid-cols-2 gap-3">
               <div className="rounded-lg border p-3">

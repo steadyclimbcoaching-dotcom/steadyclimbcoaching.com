@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { likePattern } from "@/lib/adminQuery";
+import { csvDate, csvDollars, toCsv } from "@/lib/csv";
 
 /**
  * The Clients page list. A "client" is everyone who has booked anything,
@@ -33,7 +34,9 @@ const CLIENTS_CTE = sql`
            coalesce((select sum(cs.amount_cents - coalesce(cs.refunded_cents, 0)) from checkout_sessions cs
                      where lower(cs.client_email) = pc.email and cs.status = 'completed'), 0) as revenue_cents,
            exists (select 1 from questionnaire_responses q
-                   where lower(q.client_email) = pc.email and q.waiver_signed_at is not null) as waiver_signed
+                   where lower(q.client_email) = pc.email and q.waiver_signed_at is not null) as waiver_signed,
+           coalesce((select array_agg(t.tag order by t.tag <> 'VIP', t.tag) from client_tags t
+                     where t.client_email = pc.email), '{}') as tags
     from per_client pc
   )`;
 
@@ -71,6 +74,8 @@ export type SortDir = "asc" | "desc";
 export interface ClientListParams {
   q?: string;
   segment?: string;
+  /** Only clients with this tag. */
+  tag?: string;
   sort?: string;
   dir?: string;
 }
@@ -82,7 +87,8 @@ export function parseClientListParams(p: ClientListParams) {
   const sort = p.sort && p.sort in SORTS ? (p.sort as SortKey) : reachOut ? "last" : "activity";
   const dir: SortDir =
     p.dir === "asc" || p.dir === "desc" ? p.dir : reachOut && !p.sort ? "asc" : SORTS[sort].firstDir;
-  return { q: p.q?.trim() || undefined, segment, sort, dir };
+  const tag = p.tag?.trim().slice(0, 64) || undefined;
+  return { q: p.q?.trim() || undefined, segment, tag, sort, dir };
 }
 
 export interface ClientRow {
@@ -96,6 +102,7 @@ export interface ClientRow {
   nextSession: Date | null;
   revenueCents: number;
   waiverSigned: boolean;
+  tags: string[];
 }
 
 type RawRow = {
@@ -109,18 +116,30 @@ type RawRow = {
   next_session: string | Date | null;
   revenue_cents: string | number;
   waiver_signed: boolean;
+  tags: string[] | string | null;
 };
+
+/** postgres-js returns text[] as an array; be forgiving if it comes back as "{a,b}". */
+function parseTags(v: RawRow["tags"]): string[] {
+  if (Array.isArray(v)) return v;
+  if (!v || v === "{}") return [];
+  return v
+    .slice(1, -1)
+    .split(",")
+    .map((t) => t.replace(/^"|"$/g, ""));
+}
 
 const toDate = (v: string | Date | null) => (v ? new Date(v) : null);
 
 export async function listClients(params: ClientListParams, page = 1, pageSize = 20) {
-  const { q, segment, sort, dir } = parseClientListParams(params);
+  const { q, segment, tag, sort, dir } = parseClientListParams(params);
   const filters = [sql`true`];
   if (q) {
     const p = likePattern(q);
     filters.push(sql`(name ilike ${p} or email ilike ${p})`);
   }
   if (segment) filters.push(SEGMENTS[segment].where);
+  if (tag) filters.push(sql`${tag} = any(tags)`);
   const where = sql.join(filters, sql` and `);
   const order = sql`${SORTS[sort].column} ${dir === "asc" ? sql`asc` : sql`desc`} nulls last, email`;
 
@@ -151,11 +170,12 @@ export async function listClients(params: ClientListParams, page = 1, pageSize =
         nextSession: toDate(r.next_session),
         revenueCents: Number(r.revenue_cents),
         waiverSigned: !!r.waiver_signed,
+        tags: parseTags(r.tags),
       }),
     ),
     total: Number(total[0]?.n ?? 0),
     reachOut: { lapsed: Number(reachOut[0]?.lapsed ?? 0), cold: Number(reachOut[0]?.cold ?? 0) },
-    params: { q, segment, sort, dir },
+    params: { q, segment, tag, sort, dir },
   };
 }
 
@@ -180,4 +200,33 @@ export async function clientSummary() {
     totalSessions: Number(s.total_sessions),
     revenueCents: Number(s.revenue_cents),
   };
+}
+
+export function clientsCsv(rows: ClientRow[]): string {
+  return toCsv(
+    [
+      "Name",
+      "Email",
+      "First booked",
+      "Strategy calls",
+      "Sessions",
+      "Revenue",
+      "Last session",
+      "Next session",
+      "Waiver signed",
+      "Tags",
+    ],
+    rows.map((c) => [
+      c.name,
+      c.email,
+      csvDate(c.firstSeen),
+      c.calls,
+      c.sessions,
+      csvDollars(c.revenueCents),
+      csvDate(c.lastSession),
+      csvDate(c.nextSession),
+      c.waiverSigned ? "Yes" : "No",
+      c.tags.join("; "),
+    ]),
+  );
 }
