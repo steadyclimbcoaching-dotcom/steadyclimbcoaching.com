@@ -25,6 +25,9 @@ export default function KpiCard({
   goodWhenUp = true,
   tone = 2,
   spark,
+  bars,
+  barLabels,
+  footer,
 }: {
   title: string;
   value: string;
@@ -35,6 +38,12 @@ export default function KpiCard({
   tone?: keyof typeof TONES;
   // Values across the period, drawn as a small line under the number.
   spark?: number[];
+  // Or as small bars, one per day or week: these read well even when most
+  // are zero, which a line doesn't.
+  bars?: number[];
+  barLabels?: string[];
+  // Anything else under the number (a split, a progress bar).
+  footer?: React.ReactNode;
 }) {
   return (
     <Card className="gap-3 py-5">
@@ -56,8 +65,40 @@ export default function KpiCard({
             <Sparkline values={spark} color={`var(--chart-${tone})`} />
           </div>
         )}
+        {bars && bars.some((v) => v > 0) && <MiniBars values={bars} labels={barLabels} tone={tone} />}
+        {footer && <div className="mt-3">{footer}</div>}
       </CardContent>
     </Card>
+  );
+}
+
+const BAR_TONES = {
+  1: "bg-chart-1",
+  2: "bg-chart-2",
+  3: "bg-chart-3",
+  4: "bg-chart-4",
+  5: "bg-chart-5",
+} as const;
+
+// Plain CSS bars: no chart library for a decoration. Empty days are faint
+// stubs, so the run of days still reads; the latest bar is full strength.
+function MiniBars({ values, labels, tone }: { values: number[]; labels?: string[]; tone: keyof typeof TONES }) {
+  const max = Math.max(...values);
+  return (
+    <div aria-hidden="true" className="mt-3 flex h-10 items-end gap-px">
+      {values.map((v, i) => (
+        <span
+          key={i}
+          title={labels?.[i] ? `${labels[i]}: ${v.toLocaleString("en-US")}` : undefined}
+          className={cn(
+            "min-h-0.5 flex-1 rounded-[2px]",
+            BAR_TONES[tone],
+            v === 0 ? "opacity-15" : i === values.length - 1 ? "opacity-100" : "opacity-60",
+          )}
+          style={{ height: v === 0 ? undefined : `${Math.max(8, (v / max) * 100)}%` }}
+        />
+      ))}
+    </div>
   );
 }
 

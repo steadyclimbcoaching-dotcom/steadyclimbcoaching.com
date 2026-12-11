@@ -18,6 +18,8 @@ import CancelBookingButton from "@/components/admin/CancelBookingButton";
 import BookingStatusBadge, { sessionTypeLabel } from "@/components/admin/BookingStatusBadge";
 import KpiCard from "@/components/admin/dashboard/KpiCard";
 import RangeSelect from "@/components/admin/dashboard/RangeSelect";
+import ThisWeekCard from "@/components/admin/dashboard/ThisWeekCard";
+import { getWeekSchedule } from "@/lib/weekSchedule";
 import { isGoogleMeetConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
 import {
@@ -46,11 +48,12 @@ export default async function AdminDashboardPage({
   const range = rangeBounds(rangeKey, now);
   const rangeLabel = RANGE_OPTIONS.find((r) => r.key === rangeKey)!.label.toLowerCase();
 
-  const [overview, upcoming, failedNotifications, googleConnected] = await Promise.all([
+  const [overview, upcoming, failedNotifications, googleConnected, week] = await Promise.all([
     getOverview(range, now),
     getUpcomingBookings(10),
     getUnacknowledgedNotificationFailures(),
     isGoogleMeetConfigured(),
+    getWeekSchedule(now),
   ]);
   // Full connection status lives on the Availability page; the dashboard
   // only speaks up when bookings would go out without a video link.
@@ -116,7 +119,9 @@ export default async function AdminDashboardPage({
               <AlertTriangle className="size-4" />
               {failedNotifications.length} notification{failedNotifications.length === 1 ? "" : "s"} failed to send
             </CardTitle>
-            <CardDescription>Contact these clients directly — they may not know their booking went through.</CardDescription>
+            <CardDescription>
+              Contact these clients directly — they may not know their booking went through.
+            </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col divide-y divide-destructive/20">
             {failedNotifications.map((f) => (
@@ -151,42 +156,50 @@ export default async function AdminDashboardPage({
           </CardContent>
         </Card>
       )}
-      <Card>
-        <CardHeader>
-          <CardTitle>Coming up</CardTitle>
-          <CardDescription>Your next {upcoming.length || ""} bookings, and whether each client is ready</CardDescription>
-          <CardAction>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/admin/bookings">
-                All bookings <ArrowRight />
-              </Link>
-            </Button>
-          </CardAction>
-        </CardHeader>
-        <CardContent>
-          {upcoming.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              No upcoming bookings.{" "}
-              <Link href="/admin/availability" className="text-primary underline underline-offset-4">
-                Check your availability
-              </Link>
-            </p>
-          ) : (
-            <div className="flex flex-col gap-5">
-              {days.map((day) => (
-                <section key={day.label} aria-label={day.label}>
-                  <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{day.label}</h3>
-                  <ul className="flex flex-col divide-y rounded-lg border">
-                    {day.items.map((b) => (
-                      <UpcomingRow key={b.id} booking={b} prep={prepById.get(b.id)} />
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      {/* The list and the shape of the week side by side on wide screens. */}
+      <div className="grid items-start gap-6 lg:grid-cols-3 [&>*]:min-w-0">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle>Coming up</CardTitle>
+            <CardDescription>
+              Your next {upcoming.length || ""} bookings, and whether each client is ready
+            </CardDescription>
+            <CardAction>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/admin/bookings">
+                  All bookings <ArrowRight />
+                </Link>
+              </Button>
+            </CardAction>
+          </CardHeader>
+          <CardContent>
+            {upcoming.length === 0 ? (
+              <p className="py-6 text-center text-sm text-muted-foreground">
+                No upcoming bookings.{" "}
+                <Link href="/admin/availability" className="text-primary underline underline-offset-4">
+                  Check your availability
+                </Link>
+              </p>
+            ) : (
+              <div className="flex flex-col gap-5">
+                {days.map((day) => (
+                  <section key={day.label} aria-label={day.label}>
+                    <h3 className="mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      {day.label}
+                    </h3>
+                    <ul className="flex flex-col divide-y rounded-lg border">
+                      {day.items.map((b) => (
+                        <UpcomingRow key={b.id} booking={b} prep={prepById.get(b.id)} />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <ThisWeekCard week={week} />
+      </div>
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -205,12 +218,14 @@ export default async function AdminDashboardPage({
         </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Two across even on phones: four short numbers. */}
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <KpiCard
           title="Revenue"
           tone={2}
           icon={DollarSign}
-          spark={overview.trend.map((p) => p.revenue)}
+          bars={overview.trend.map((p) => p.revenue)}
+          barLabels={overview.trend.map((p) => p.label)}
           value={formatMoney(cur.revenueCents)}
           change={pctChange(cur.revenueCents, prev.revenueCents)}
           hint={
@@ -218,12 +233,14 @@ export default async function AdminDashboardPage({
               ? `${cur.paidWithoutAmount} earlier payment${cur.paidWithoutAmount === 1 ? "" : "s"} not counted (no amount recorded)`
               : `${cur.paidCheckouts} payment${cur.paidCheckouts === 1 ? "" : "s"}`
           }
+          footer={cur.revenueCents > 0 && <RevenueSplit total={cur.revenueCents} offsite={cur.offsiteRevenueCents} />}
         />
         <KpiCard
           title="Paid sessions booked"
           tone={1}
           icon={CalendarCheck}
-          spark={overview.trend.map((p) => p.paidSessions)}
+          bars={overview.trend.map((p) => p.paidSessions)}
+          barLabels={overview.trend.map((p) => p.label)}
           value={String(cur.paidSessions)}
           change={pctChange(cur.paidSessions, prev.paidSessions)}
           hint="vs previous period"
@@ -232,7 +249,8 @@ export default async function AdminDashboardPage({
           title="Strategy calls booked"
           tone={5}
           icon={PhoneCall}
-          spark={overview.trend.map((p) => p.strategyCalls)}
+          bars={overview.trend.map((p) => p.strategyCalls)}
+          barLabels={overview.trend.map((p) => p.label)}
           value={String(cur.strategyCalls)}
           change={pctChange(cur.strategyCalls, prev.strategyCalls)}
           hint="vs previous period"
@@ -244,9 +262,44 @@ export default async function AdminDashboardPage({
           value={fmtPct(callConversion)}
           change={rateChange(callConversion, prevCallConversion)}
           hint={`${cur.callConverted} of ${cur.callCohort} new callers booked a paid session`}
+          footer={
+            cur.callCohort > 0 && (
+              <div
+                className="h-2 w-full overflow-hidden rounded-full bg-chart-3/15"
+                role="img"
+                aria-label={`${cur.callConverted} of ${cur.callCohort}`}
+              >
+                <div
+                  className="h-full rounded-full bg-chart-3"
+                  style={{ width: `${(cur.callConverted / cur.callCohort) * 100}%` }}
+                />
+              </div>
+            )
+          }
         />
       </div>
+    </div>
+  );
+}
 
+// Card vs paid off-site, as one split bar with the two amounts under it.
+function RevenueSplit({ total, offsite }: { total: number; offsite: number }) {
+  const card = total - offsite;
+  const cardPct = Math.max(0, Math.min(100, (card / total) * 100));
+  return (
+    <div>
+      <div className="flex h-2 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-full bg-chart-2" style={{ width: `${cardPct}%` }} />
+        <div className="h-full bg-chart-1" style={{ width: `${100 - cardPct}%` }} />
+      </div>
+      <div className="mt-1.5 flex flex-wrap justify-between gap-x-3 text-xs text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <span className="size-1.5 rounded-full bg-chart-2" /> Card {formatMoney(card)}
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="size-1.5 rounded-full bg-chart-1" /> Off-site {formatMoney(offsite)}
+        </span>
+      </div>
     </div>
   );
 }
@@ -258,7 +311,9 @@ function UpcomingRow({ booking: b, prep }: { booking: UpcomingBooking; prep?: Pr
   return (
     <li className="flex flex-col gap-3 p-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
-        <p className="w-18 shrink-0 pt-0.5 text-sm font-semibold whitespace-nowrap tabular-nums">{fmtTime(b.scheduledStart)}</p>
+        <p className="w-18 shrink-0 pt-0.5 text-sm font-semibold whitespace-nowrap tabular-nums">
+          {fmtTime(b.scheduledStart)}
+        </p>
         <div className="min-w-0">
           <p className="truncate font-medium">{b.clientName}</p>
           <p className="truncate text-xs text-muted-foreground" title={b.clientEmail}>
@@ -296,7 +351,16 @@ function UpcomingRow({ booking: b, prep }: { booking: UpcomingBooking; prep?: Pr
             clientName={b.clientName}
             status={b.status}
             startsAt={b.scheduledStart.toISOString()}
-            payment={b.amountCents != null ? { amountCents: b.amountCents, currency: b.currency ?? "usd", refunded: !!b.refundedAt, offsite: b.paymentKind === "offsite" } : null}
+            payment={
+              b.amountCents != null
+                ? {
+                    amountCents: b.amountCents,
+                    currency: b.currency ?? "usd",
+                    refunded: !!b.refundedAt,
+                    offsite: b.paymentKind === "offsite",
+                  }
+                : null
+            }
           />
         </div>
       </div>
