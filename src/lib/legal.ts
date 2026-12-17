@@ -7,8 +7,8 @@ import { BRAND } from "@/lib/brand";
 export const LEGAL = {
   businessName: BRAND.name,
   // The contracting party.
-  operator: "Richard Parkes (sole proprietor)",
-  contactEmail: "info@steadyclimbcoaching.com",
+  operator: BRAND.legalOperator,
+  contactEmail: BRAND.contactEmail,
   // Optional — omitted from both pages while empty.
   mailingAddress: "",
   governingState: "New York",

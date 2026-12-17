@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { bookings, checkoutSessions } from "@/lib/db/schema";
 import { likePattern } from "@/lib/adminQuery";
 import { csvDate, csvDollars, csvTime, toCsv } from "@/lib/csv";
+import { BRAND } from "@/lib/brand";
 
 /** The Bookings list's filters, shared by the page and its CSV export. */
 
@@ -118,7 +119,7 @@ export function bookingsCsv(rows: BookingListRow[]): string {
       csvDollars(r.amountCents),
       csvDollars(r.refundedCents),
       r.currency?.toUpperCase() ?? "",
-      r.b.source === "admin" ? "Richard" : "Client (website)",
+      r.b.source === "admin" ? BRAND.ownerFirstName : "Client (website)",
       csvDate(r.b.createdAt),
       csvDate(r.b.cancelledAt),
     ]),

@@ -108,7 +108,7 @@ export default function Hero({
               src={content.photoUrl || STOCK_PHOTOS.hero}
               alt={
                 content.photoUrl
-                  ? "Richard Parkes"
+                  ? BRAND.founder
                   : "Black-and-white action shot of a strength workout"
               }
               fill

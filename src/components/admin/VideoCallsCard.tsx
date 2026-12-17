@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
 import { getCurrentAdminRole } from "@/lib/adminAuth";
+import { BRAND } from "@/lib/brand";
 
 // Whether booking confirmations can include a video link. Shown on the
 // Availability page; the dashboard only warns when neither is connected.
@@ -44,7 +45,7 @@ export default async function VideoCallsCard() {
             : googleClientConfigured
               ? isAgency
                 ? "OAuth client configured but not connected yet."
-                : "Ready to connect — use the link below and sign in with Richard's Google account."
+                : `Ready to connect — use the link below and sign in with ${BRAND.ownerFirstName}'s Google account.`
               : isAgency
                 ? "Not configured — set GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET."
                 : notSetUp

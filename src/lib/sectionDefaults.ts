@@ -1,6 +1,7 @@
 // Relative (not "@/") — e2e/global-setup.ts imports this file outside the
 // app bundler, where the path alias may not resolve.
 import { CERTIFICATIONS } from "./credentials";
+import { IS_DEMO } from "./brand";
 
 // Every homepage section's content type + fallback default, in one plain
 // module with no "use client" directive. These used to live inside each
@@ -135,7 +136,9 @@ export interface BioContent {
 export const DEFAULT_BIO_CONTENT: BioContent = {
   headline: "Why I coach",
   paragraphs: [
-    "I'm Richard Parkes, founder and head coach of Steady Climb Coaching. I work with people who want to get stronger without getting hurt, including clients coming back from knee replacements, ankle surgery, back pain and other setbacks.",
+    IS_DEMO
+      ? "I'm Sam Carter, founder of Northline Strength. I help busy people get stronger with a plan that fits their week, whether we train online or in person."
+      : "I'm Richard Parkes, founder and head coach of Steady Climb Coaching. I work with people who want to get stronger without getting hurt, including clients coming back from knee replacements, ankle surgery, back pain and other setbacks.",
     "Every program starts with where your body is today, not where a template says it should be. We build strength step by step, adjust around injuries and busy schedules, and track progress so you can see it.",
     "I coach a small number of clients online, wherever they are, so each one gets my full attention.",
   ],

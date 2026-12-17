@@ -9,6 +9,7 @@ import { DEFAULT_PRICING_CONFIG, type PricingConfig } from "@/lib/pricingConfigS
 import { DEFAULT_BOOKING_CONTENT, type BookingContent } from "@/lib/sectionDefaults";
 import type { MeetingFormat } from "@/lib/meetingFormat";
 import { BOOK_CALL_HASH, BOOK_SESSION_HASH } from "@/lib/bookingLinks";
+import { IS_DEMO } from "@/lib/brand";
 
 type SessionType = "discovery_call" | "training_session";
 
@@ -358,7 +359,7 @@ function TrainingSessionBooking({
             disabled={submitting}
             className="inline-flex items-center justify-center rounded-sm bg-accent px-8 py-4 font-display text-base font-bold text-accent-text transition-transform hover:scale-[1.02] disabled:opacity-60"
           >
-            {submitting ? "Booking…" : "Continue to payment"}
+            {submitting ? "Booking…" : IS_DEMO ? "Book it (the demo skips payment)" : "Continue to payment"}
           </button>
           <p className="font-body text-xs text-text-muted">
             Free to cancel or reschedule up to {LEGAL.cancellationNotice} before your session. After that, or if you miss

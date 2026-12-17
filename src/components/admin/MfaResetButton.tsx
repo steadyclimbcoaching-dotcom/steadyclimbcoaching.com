@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { BRAND } from "@/lib/brand";
 
 // Two clicks (no browser confirm dialog): "Reset" arms it, "Confirm reset"
 // does it.
@@ -39,7 +40,7 @@ export default function MfaResetButton() {
         </div>
       ) : (
         <Button size="sm" variant="outline" onClick={() => setArmed(true)}>
-          Reset Richard&rsquo;s two-step sign-in
+          Reset {BRAND.ownerFirstName}&rsquo;s two-step sign-in
         </Button>
       )}
       {error && <p className="text-xs text-destructive">{error}</p>}

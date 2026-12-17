@@ -7,7 +7,7 @@ import { PENDING_COOKIE } from "../pendingCookie";
 
 export const runtime = "nodejs";
 
-const ACCOUNT_LABEL = { client: "Richard", agency: "Agency" } as const;
+const ACCOUNT_LABEL = { client: BRAND.ownerFirstName, agency: "Agency" } as const;
 
 // Setup screen data: the QR code (and the same key as text, for typing in
 // by hand) for the secret the password step just generated. Only reachable

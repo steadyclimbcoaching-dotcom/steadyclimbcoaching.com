@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { BRAND } from "@/lib/brand";
+import { BRAND, IS_DEMO } from "@/lib/brand";
 
 // Two-step sign-in: password (api/admin/login), then a 6-digit
 // authenticator code or a backup code (api/admin/login/verify). A login
@@ -116,7 +116,22 @@ export default function AdminLoginPage() {
         </span>
         <p className="mt-4 text-sm text-text-muted">{BRAND.name}</p>
 
-        {step.kind === "password" && (
+        {IS_DEMO && (
+          <>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-text-primary">Demo admin</h1>
+            <p className="mt-2 text-sm text-text-muted">
+              See what {BRAND.ownerFirstName} sees: bookings, clients, payments and the dashboard. Everything here is
+              sample data and resets every day, so click around freely.
+            </p>
+            <form action="/api/admin/login/demo" method="post" className="mt-8">
+              <button type="submit" className={`${BUTTON} w-full`}>
+                Open the demo admin
+              </button>
+            </form>
+          </>
+        )}
+
+        {!IS_DEMO && step.kind === "password" && (
           <>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-text-primary">Admin</h1>
             <form onSubmit={submitPassword} className="mt-8 flex flex-col gap-4">

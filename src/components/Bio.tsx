@@ -26,7 +26,7 @@ export default function Bio({
               src={content.photoUrl || STOCK_PHOTOS.bio}
               alt={
                 content.photoUrl
-                  ? "Richard Parkes"
+                  ? BRAND.founder
                   : "Athlete in a hooded top, face hidden"
               }
               fill
