@@ -8,6 +8,8 @@ import { bookings, checkoutSessions } from "@/lib/db/schema";
 import { isSlotAvailable } from "@/lib/availability";
 import { getSessionTypes } from "@/lib/bookingConfig";
 import { getStripe } from "@/lib/stripe";
+import { IS_DEMO } from "@/lib/brand";
+import { randomBytes } from "node:crypto";
 import { getPricingConfig } from "@/lib/pricing";
 import { sendEmail } from "@/lib/email";
 import { notifyOwnerOfBooking } from "@/lib/ownerNotifications";
@@ -140,6 +142,26 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "slot no longer available" }, { status: 409 });
   }
   const booking = inserted[0];
+
+  // The demo skips the card step: the session is booked and "paid" at the
+  // demo price straight away, and the visitor lands on the same
+  // confirmation page a real payment returns to.
+  if (IS_DEMO) {
+    const pricing = await getPricingConfig();
+    const demoCheckoutId = `cs_test_demo${randomBytes(12).toString("hex")}`;
+    await db.insert(checkoutSessions).values({
+      stripeCheckoutSessionId: demoCheckoutId,
+      clientEmail,
+      kind: "one_time_session",
+      status: "completed",
+      bookingId: booking.id,
+      amountCents: pricing.amountCents,
+      currency: "usd",
+      completedAt: new Date(),
+    });
+    await db.update(bookings).set({ status: "confirmed" }).where(eq(bookings.id, booking.id));
+    return NextResponse.json({ status: "pending_payment", checkoutUrl: `/booking-confirmed?session_id=${demoCheckoutId}` });
+  }
 
   let stripe;
   try {

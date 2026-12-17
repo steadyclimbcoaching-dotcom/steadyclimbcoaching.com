@@ -1,6 +1,8 @@
 import PageTracker from "@/components/PageTracker";
 import SiteHeader, { type NavLink } from "@/components/SiteHeader";
 import { getAllBlocks, type PageBlockRow } from "@/lib/pageBlocks";
+import { IS_DEMO } from "@/lib/brand";
+import { resetDemoIfStale } from "@/lib/demoSeed";
 import { BLOCK_REGISTRY } from "@/lib/blockRegistry";
 import { getPricingConfig } from "@/lib/pricing";
 import type { PricingConfig } from "@/lib/pricingConfigShared";
@@ -113,6 +115,8 @@ function navFor(b: PageBlockRow): NavLink | undefined {
 }
 
 export default async function Home() {
+  // The demo's sample data refreshes itself once a day, so its dates stay current.
+  if (IS_DEMO) await resetDemoIfStale();
   const [blocks, pricing] = await Promise.all([getAllBlocks(), getPricingConfig()]);
 
   const visible = blocks.filter((b) => b.visible && !isEmptyBlock(b));

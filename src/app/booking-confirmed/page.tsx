@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { checkoutSessions, questionnaireResponses } from "@/lib/db/schema";
 import { questionnairePathFor } from "@/lib/bookingEmails";
 import { getStripe } from "@/lib/stripe";
+import { IS_DEMO } from "@/lib/brand";
 
 // Stripe Checkout success_url target. The webhook (api/webhooks/stripe),
 // not this page, is the source of truth that payment actually succeeded —
@@ -43,7 +44,8 @@ async function questionnaireFor(sessionId: string | undefined) {
 }
 
 async function paidCheckout(sessionId: string | undefined) {
-  if (!isCheckoutId(sessionId)) return null;
+  // Demo payments never reach Stripe, and the demo fires no ad conversions.
+  if (IS_DEMO || !isCheckoutId(sessionId)) return null;
   try {
     const session = await getStripe().checkout.sessions.retrieve(sessionId);
     if (session.payment_status !== "paid" || session.amount_total === null) return null;
@@ -69,8 +71,9 @@ export default async function BookingConfirmedPage({
         You&rsquo;re confirmed
       </h1>
       <p className="mt-4 font-body text-text-secondary">
-        Check your email for the details. Looking forward to working with
-        you.
+        {IS_DEMO
+          ? "On a real site the client now gets a confirmation email, and the coach sees the booking in the admin."
+          : "Check your email for the details. Looking forward to working with you."}
       </p>
       {questionnaire && <QuestionnaireCta href={questionnaire.href} done={questionnaire.done} />}
       {purchase && <PurchaseConversion {...purchase} />}

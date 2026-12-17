@@ -34,6 +34,7 @@ import AddBookingButton from "@/components/admin/AddBookingButton";
 import { Badge } from "@/components/ui/badge";
 import { formatMoney, parseRange, pctChange, rangeBounds, rate, RANGE_OPTIONS } from "@/lib/adminMetricsMath";
 import { dayKey, dayLabel, fmtPct, fmtTime } from "@/lib/adminFormat";
+import { IS_DEMO } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -146,7 +147,8 @@ export default async function AdminDashboardPage({
         </Card>
       )}
 
-      {!videoReady && (
+      {/* The demo can't connect a video account, so it doesn't nag about one. */}
+      {!videoReady && !IS_DEMO && (
         <Card className="border-destructive/40 bg-destructive/5 py-3">
           <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 text-sm">
             <p className="flex items-center gap-2 text-destructive">

@@ -10,6 +10,7 @@ import { PIXEL_FIELDS, readPixelIds } from "@/lib/marketingPixels";
 import { getStoredPixelIds } from "@/lib/pixelSettings";
 import { isGoogleMeetConfigured, isGoogleOAuthClientConfigured } from "@/lib/video/googleMeet";
 import { isZoomConfigured } from "@/lib/video/zoom";
+import { BRAND } from "@/lib/brand";
 
 export const dynamic = "force-dynamic";
 
@@ -69,7 +70,7 @@ async function integrationRows(): Promise<IntegrationRow[]> {
       detail: !trainerEmail
         ? "TRAINER_NOTIFICATION_EMAIL not set."
         : trainerEmail.endsWith("@example.com")
-          ? "Still the example.com placeholder — Richard won't get alerts."
+          ? `Still the example.com placeholder — ${BRAND.ownerFirstName} won't get alerts.`
           : "Set. Gets questionnaire submissions and booking notices (booking notices also go to the contact inbox).",
     },
     {
@@ -176,7 +177,7 @@ export default async function SettingsPage() {
         <CardContent className="flex flex-col gap-4">
           <ul className="flex flex-col divide-y">
             {([
-              ["client", "Richard"],
+              ["client", BRAND.ownerFirstName],
               ["agency", "Agency"],
             ] as const).map(([role, label]) => {
               const e = mfa[role];
@@ -201,7 +202,7 @@ export default async function SettingsPage() {
           </ul>
           {mfa.client && <MfaResetButton />}
           <p className="text-xs text-muted-foreground">
-            Lost phone? A backup code works in place of the 6-digit code. If Richard has none left, reset his sign-in
+            Lost phone? A backup code works in place of the 6-digit code. If {BRAND.ownerFirstName} has none left, reset that sign-in
             here. The agency&rsquo;s own sign-in is reset from the command line.
           </p>
         </CardContent>

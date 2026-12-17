@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { bookings, checkoutSessions } from "@/lib/db/schema";
 import { getStripe } from "@/lib/stripe";
+import { IS_DEMO } from "@/lib/brand";
 import { getSessionTypes, isSessionTypeKey } from "@/lib/bookingConfig";
 import { sendEmail } from "@/lib/email";
 import { cancellationEmailHtml } from "@/lib/bookingEmails";
@@ -152,6 +153,16 @@ async function refundBooking(bookingId: number): Promise<RefundOutcome> {
   // Cash, Venmo and the like never went through Stripe: Richard pays it back
   // himself, so there's nothing to call.
   if (paid.kind === "offsite") return { status: "offsite" };
+
+  // The demo's payments never touched Stripe: record the refund only.
+  if (IS_DEMO) {
+    const amountCents = paid.amountCents ?? 0;
+    await db
+      .update(checkoutSessions)
+      .set({ refundedCents: amountCents, refundedAt: new Date(), stripeRefundId: `re_demo_${paid.id}` })
+      .where(and(eq(checkoutSessions.id, paid.id), isNull(checkoutSessions.refundedAt)));
+    return { status: "refunded", amountCents, currency: paid.currency ?? "usd" };
+  }
 
   try {
     const stripe = getStripe();

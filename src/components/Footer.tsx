@@ -15,11 +15,11 @@ import { LEGAL } from "@/lib/legal";
 // near-black base — used white for TikTok specifically, everything else
 // stays at its real brand hex.
 const SOCIAL_LINKS = [
-  { name: "Instagram", href: "https://www.instagram.com/steadyclimbcoaching/", Icon: SiInstagram, color: "#E4405F" },
-  { name: "Facebook", href: "https://www.facebook.com/profile.php?id=61597436965643", Icon: SiFacebook, color: "#1877F2" },
+  { name: "Instagram", href: BRAND.socials.instagram ?? "#", Icon: SiInstagram, color: "#E4405F" },
+  { name: "Facebook", href: BRAND.socials.facebook ?? "#", Icon: SiFacebook, color: "#1877F2" },
   { name: "TikTok", href: "#", Icon: SiTiktok, color: "#FFFFFF" },
   // X's brand color is black too, so white for the same reason as TikTok.
-  { name: "X", href: "https://x.com/stdyclimbcoach", Icon: SiX, color: "#FFFFFF" },
+  { name: "X", href: BRAND.socials.x ?? "#", Icon: SiX, color: "#FFFFFF" },
   { name: "YouTube", href: "#", Icon: SiYoutube, color: "#FF0000" },
 ];
 

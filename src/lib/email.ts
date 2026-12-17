@@ -1,5 +1,5 @@
 import { Resend } from "resend";
-import { BRAND, withSenderName } from "@/lib/brand";
+import { BRAND, IS_DEMO, withSenderName } from "@/lib/brand";
 
 // Resend primary, SendGrid real fallback-on-send-failure (Locked Tech
 // Decisions + Reliability Patterns, prompt.md). A fallback that's only
@@ -14,7 +14,7 @@ interface SendEmailInput {
 
 interface SendEmailResult {
   success: boolean;
-  provider: "resend" | "sendgrid" | "none";
+  provider: "resend" | "sendgrid" | "none" | "demo";
   error?: string;
 }
 
@@ -73,6 +73,12 @@ async function sendViaSendGrid(input: SendEmailInput): Promise<void> {
 export async function sendEmail(
   input: SendEmailInput,
 ): Promise<SendEmailResult> {
+  // The demo never emails anyone: visitors type in made-up (or other
+  // people's) addresses, and the sample clients are all @example.com.
+  if (IS_DEMO) {
+    console.log(`[email] demo site, not sent: "${input.subject}"`);
+    return { success: true, provider: "demo" };
+  }
   try {
     await sendViaResend(input);
     return { success: true, provider: "resend" };

@@ -159,7 +159,7 @@ export default function AdminSidebar({ role }: { role: AdminRole | null }) {
                   </span>
                   <span className="grid flex-1 text-left leading-tight">
                     <span className="truncate text-sm font-medium">
-                      {role === "agency" ? "Agency" : "Richard"}
+                      {role === "agency" ? "Agency" : BRAND.ownerFirstName}
                     </span>
                     <span className="truncate text-xs text-muted-foreground capitalize">
                       {role ?? "signed out"} access
