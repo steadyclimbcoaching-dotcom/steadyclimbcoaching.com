@@ -155,7 +155,7 @@ export default function AdminSidebar({ role }: { role: AdminRole | null }) {
               <DropdownMenuTrigger asChild>
                 <SidebarMenuButton size="lg">
                   <span className="flex size-8 items-center justify-center rounded-lg bg-muted text-xs font-semibold">
-                    {role === "agency" ? "AG" : "RP"}
+                    {role === "agency" ? "AG" : BRAND.founder.split(" ").map((w) => w[0]).join("").slice(0, 2)}
                   </span>
                   <span className="grid flex-1 text-left leading-tight">
                     <span className="truncate text-sm font-medium">
