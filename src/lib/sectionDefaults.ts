@@ -196,7 +196,7 @@ export const DEFAULT_PRICING_CONTENT: PricingContent = {
   ctaLabel: "Pick your time",
   freeCallPrompt: "Not ready to commit yet?",
   freeCallCtaLabel: "Start with a free 15-min strategy call",
-  ratesScope: "All coaching is online.",
+  ratesScope: "Online coaching prices.",
   ratesHeadline: "Packages and plans",
   rates: [
     { label: "1 session a week", price: "$550/month", detail: "4–5 sessions" },
